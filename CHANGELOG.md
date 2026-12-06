@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.15.0
+
+- Subscriptions billed by invoice: `subscriptions.create(input, { idempotencyKey })` returns the subscription and, when it starts now, its first invoice with the `checkoutUrl`; `subscriptions.get(id)` adds the last 24 periods with their invoices; `subscriptions.list()` and `subscriptions.all()` filter by status, external reference and created day; `subscriptions.cancel(id, { atPeriodEnd })` cancels at the end of the period or now, with no default. The price is `amountUsdCents` or an `amount` and `currency`, as for invoices.
+- `SubscriptionStatus`, `SubscriptionInterval`, `SubscriptionCancelReason`, `SubscriptionPeriodStatus` and `SubscriptionEventType` hold the known values; `isSubscriptionEvent(type)`.
+- `WebhookEvent` reads the six `subscription.*` events: `event.subscription`, the period invoice in `event.invoice` with `event.checkoutUrl` (on `invoice_created` and `past_due`) and `event.failure` (on `invoice_failed`, and on a `past_due` whose invoice could not be made). `invoice.*` events read as before and have these fields null.
+- `new CheckoutLink().forEvent(event, anchor)`: the anchored payment link of the period invoice of an event, with the same checks as `for()`.
+- `Invoice.source` of a period invoice: `kind` `subscription`, with `subscriptionId`, `periodIndex` and `periodAttempt` (null for other kinds); `InvoiceSourceFilter.Subscription` lists them.
+- `estimateUsdCents(currency, amount)`: an amount in another currency as US cents at the rate in `effective`, rounded up with integer math exactly as the API rounds it; null when the currency has no usable rate.
+- `Stablevoy` takes `Subscriptions` as a sixth constructor argument; `Stablevoy.create()` and `Stablevoy.fromTransport()` are unchanged.
+- The bundled OpenAPI snapshot is refreshed with the subscription routes, events and error codes.
+- Dev dependencies updated (vitest 5.1.2, eslint 10.16.0, typescript-eslint 8.74.0, @types/node 26.6.11); the dev-only advisories of cross-spawn and minimatch are fixed. The package itself still has no runtime dependencies.
+- Needs the API with subscriptions (December 2026).
+
 ## 1.14.0
 
 - Payout wallets in payment links: `PayoutAnchor` (the EVM and Tron wallets your shop confirmed) and `new CheckoutLink().for(created, anchor)`, which returns an `AnchoredLink`: the payment link built from the site and the invoice id with `#payout=...`, and the networks whose wallet the anchor does not name. The Stablevoy payment page then refuses every other wallet, even one a compromised server would name. With no network left it throws `PayoutMismatchError`; a `checkoutUrl` on another site is refused.

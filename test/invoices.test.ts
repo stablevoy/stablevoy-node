@@ -157,16 +157,18 @@ describe('invoices', () => {
       { ...invoice, source: { kind: 'plugin', platform: 'woocommerce', apiKeyId: 'k1' } },
       { ...invoice, source: { kind: 'api_key', apiKeyId: 'k2', apiKeyName: 'own code' } },
       { ...invoice, source: { kind: 'payment_link' } },
+      { ...invoice, source: { kind: 'subscription', subscriptionId: 's1', periodIndex: 3, periodAttempt: 2 } },
       { ...invoice, source: null },
     ];
     const { client, http } = testClient([json(200, { items, nextCursor: null })]);
     const page = await client.invoices.list({ limit: 10, status: InvoiceStatus.PAID, source: InvoiceSourceFilter.WooCommerce, createdFrom: '2026-10-01', createdTo: '2026-10-31', search: 'order 1/2' });
     expect(http.last().url).toBe('https://api.stablevoy.com/v1/invoices?limit=10&status=paid&source=woocommerce&createdFrom=2026-10-01&createdTo=2026-10-31&q=order+1%2F2');
     expect(page.items.map((i) => i.source)).toEqual([
-      { kind: 'plugin', platform: 'woocommerce', apiKeyId: 'k1', apiKeyName: null },
-      { kind: 'api_key', platform: null, apiKeyId: 'k2', apiKeyName: 'own code' },
-      { kind: 'payment_link', platform: null, apiKeyId: null, apiKeyName: null },
-      { kind: 'not_recorded', platform: null, apiKeyId: null, apiKeyName: null },
+      { kind: 'plugin', platform: 'woocommerce', apiKeyId: 'k1', apiKeyName: null, subscriptionId: null, periodIndex: null, periodAttempt: null },
+      { kind: 'api_key', platform: null, apiKeyId: 'k2', apiKeyName: 'own code', subscriptionId: null, periodIndex: null, periodAttempt: null },
+      { kind: 'payment_link', platform: null, apiKeyId: null, apiKeyName: null, subscriptionId: null, periodIndex: null, periodAttempt: null },
+      { kind: 'subscription', platform: null, apiKeyId: null, apiKeyName: null, subscriptionId: 's1', periodIndex: 3, periodAttempt: 2 },
+      { kind: 'not_recorded', platform: null, apiKeyId: null, apiKeyName: null, subscriptionId: null, periodIndex: null, periodAttempt: null },
     ]);
   });
 
