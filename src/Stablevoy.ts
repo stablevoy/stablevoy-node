@@ -1,8 +1,10 @@
 import type { ConnectionOptions } from './ConnectionOptions.js';
 import { createFetchTransport } from './http/createFetchTransport.js';
 import type { Transport } from './http/Transport.js';
+import { Exports } from './resources/Exports.js';
 import { Invoices } from './resources/Invoices.js';
 import { Platform } from './resources/Platform.js';
+import { Refunds } from './resources/Refunds.js';
 import { Stores } from './resources/Stores.js';
 import { Subscriptions } from './resources/Subscriptions.js';
 import { UnmatchedTransfers } from './resources/UnmatchedTransfers.js';
@@ -22,6 +24,8 @@ export class Stablevoy {
     readonly unmatchedTransfers: UnmatchedTransfers,
     readonly currencies: Currencies,
     readonly subscriptions: Subscriptions,
+    readonly refunds: Refunds,
+    readonly exports: Exports,
   ) {}
 
   static create(options: StablevoyOptions): Stablevoy {
@@ -29,6 +33,6 @@ export class Stablevoy {
   }
 
   static fromTransport(transport: Transport): Stablevoy {
-    return new Stablevoy(new Invoices(transport), new Stores(transport), new Platform(transport), new UnmatchedTransfers(transport), new Currencies(transport), new Subscriptions(transport));
+    return new Stablevoy(new Invoices(transport), new Stores(transport), new Platform(transport), new UnmatchedTransfers(transport), new Currencies(transport), new Subscriptions(transport), new Refunds(transport), new Exports(transport));
   }
 }

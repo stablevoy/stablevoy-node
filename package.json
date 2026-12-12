@@ -1,6 +1,6 @@
 {
   "name": "stablevoy",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "description": "Node.js and TypeScript client for the Stablevoy API: non-custodial USDT and USDC payments, invoices and signed webhooks.",
   "keywords": [
     "stablevoy",
@@ -55,7 +55,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "5.1.2"
   }
 }

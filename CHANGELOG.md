@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.16.0
+
+- Refunds: `refunds.create(invoiceId, input, { idempotencyKey })` asks for a full or partial refund (`amount` with `currency`, `network`, `token`, `refundAddress`, `reason`, all optional) and returns the refund with the buyer's `refundUrl` (null when the wallet was passed); `refunds.list(invoiceId)` adds what is left to refund per network and token; `refunds.get(id)`, `refunds.cancel(id)` and `refunds.newLink(id)`. The input is checked before any request.
+- `RefundStatus` and `RefundEventType` hold the known values; `isRefundEvent(type)`. `WebhookEvent` reads `refund.address_provided`, `refund.completed` and `refund.cancelled`: `event.refund`, with `event.invoice` null. Other events have `event.refund` null.
+- `Invoice.refundedAmount` (per network and token, in base units) and `Invoice.fullyRefunded`, read when the API sends them.
+- CSV exports: `exports.transactions({ createdFrom, createdTo })` and `exports.invoices({ createdFrom, createdTo, status?, source? })` return the file as a string without the byte order mark. `Transport` gains `getText(path, query)`.
+- `Limits.fileVerifiedMaxInvoiceUsdCents` and `Limits.dnsVerifiedMaxInvoiceUsdCents`: the per-invoice caps of a store with a verified website domain.
+- `Stablevoy` takes `Refunds` and `Exports` as its seventh and eighth constructor arguments; `Stablevoy.create()` and `Stablevoy.fromTransport()` are unchanged.
+- The bundled OpenAPI snapshot is refreshed with the refund and export routes.
+- Dev dependency updated: typescript-eslint 8.75.0. Not taken: @types/node 26.6.12 and eslint 10.17.0 (released less than 3 days ago), typescript 7 (major). The package itself still has no runtime dependencies.
+- Needs the API with refunds and exports (December 2026).
+
 ## 1.15.0
 
 - Subscriptions billed by invoice: `subscriptions.create(input, { idempotencyKey })` returns the subscription and, when it starts now, its first invoice with the `checkoutUrl`; `subscriptions.get(id)` adds the last 24 periods with their invoices; `subscriptions.list()` and `subscriptions.all()` filter by status, external reference and created day; `subscriptions.cancel(id, { atPeriodEnd })` cancels at the end of the period or now, with no default. The price is `amountUsdCents` or an `amount` and `currency`, as for invoices.

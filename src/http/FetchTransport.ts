@@ -36,8 +36,11 @@ export class FetchTransport implements Transport {
   }
 
   get(path: string, query: Query = {}): Promise<unknown> {
-    const search = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString();
-    return this.send(`${this.baseUrl}${path}${search === '' ? '' : `?${search}`}`, { method: 'GET' }, true).then((text) => FetchTransport.decode(text));
+    return this.send(this.url(path, query), { method: 'GET' }, true).then((text) => FetchTransport.decode(text));
+  }
+
+  getText(path: string, query: Query = {}): Promise<string> {
+    return this.send(this.url(path, query), { method: 'GET', headers: { Accept: 'text/csv' } }, true);
   }
   async delete(path: string): Promise<void> {
     await this.send(`${this.baseUrl}${path}`, { method: 'DELETE' }, true);
@@ -51,7 +54,7 @@ export class FetchTransport implements Transport {
 
   /** The body of the first successful answer, or the error of the last failed attempt. */
   private async send(url: string, init: { method: string; headers?: Record<string, string>; body?: string }, retryable: boolean): Promise<string> {
-    const headers: Record<string, string> = { ...init.headers, Accept: 'application/json', 'User-Agent': this.options.userAgent };
+    const headers: Record<string, string> = { Accept: 'application/json', ...init.headers, 'User-Agent': this.options.userAgent };
     if (this.options.apiKey !== null) headers['Authorization'] = `Bearer ${this.options.apiKey}`;
     // The API never redirects; following one would carry the key wherever it points.
     const request: RequestInit = { ...init, redirect: 'error', headers };
@@ -74,6 +77,11 @@ export class FetchTransport implements Transport {
       if (wait === null) throw apiError;
       await this.options.sleep(wait);
     }
+  }
+
+  private url(path: string, query: Query): string {
+    const search = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString();
+    return `${this.baseUrl}${path}${search === '' ? '' : `?${search}`}`;
   }
 
   /**

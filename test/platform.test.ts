@@ -54,7 +54,7 @@ describe('store and platform', () => {
 
   it('reads the invoice range of the store and refuses an answer without it', async () => {
     const store = example('GET', '/v1/store', 200);
-    expect((await testClient([json(200, store)]).client.stores.current()).invoiceRange).toEqual({ minUsdCents: 500, maxUsdCents: 100_000 });
+    expect((await testClient([json(200, store)]).client.stores.current()).invoiceRange).toEqual({ minUsdCents: 500, maxUsdCents: 1_000_000 });
     const raised = (await testClient([json(200, { ...store, invoiceRange: { minUsdCents: 500, maxUsdCents: 20_000_000 } })]).client.stores.current()).invoiceRange;
     expect([499, 500, 15_000_000, 20_000_000, 20_000_001].map((cents) => invoiceRangeContains(raised, cents))).toEqual([false, true, true, true, false]);
     const old = { ...store };

@@ -1,4 +1,5 @@
 import type { Fields } from './Fields.js';
+import { parseRefundedAmount, type RefundedAmount } from './RefundedAmount.js';
 import { parseInvoiceSource, type InvoiceSource } from './InvoiceSource.js';
 import { parseInvoicePricing, type InvoicePricing } from './InvoicePricing.js';
 
@@ -49,6 +50,10 @@ export interface Invoice {
   readonly payments: readonly Payment[];
   /** Where the invoice came from; absent only on invoices from an API older than 31 October 2026 and on webhook events recorded before 3 November 2026, which did not carry it. */
   readonly source?: InvoiceSource;
+  /** Completed refunds per network and token; empty when nothing was refunded. Absent on invoices and events from before 13 December 2026. */
+  readonly refundedAmount?: readonly RefundedAmount[];
+  /** true when completed refunds cover every confirmed payment in full. A refund never changes the invoice status. Absent like refundedAmount. */
+  readonly fullyRefunded?: boolean;
 }
 
 export function parseInvoice(f: Fields): Invoice {
@@ -84,6 +89,8 @@ export function parseInvoice(f: Fields): Invoice {
       detectedAt: p.date('detectedAt'),
     })),
     ...(Object.hasOwn(f.raw(), 'source') ? { source: parseInvoiceSource(f.raw()['source'] === null ? null : f.object('source')) } : {}),
+    ...(Object.hasOwn(f.raw(), 'refundedAmount') ? { refundedAmount: f.objects('refundedAmount', parseRefundedAmount) } : {}),
+    ...(Object.hasOwn(f.raw(), 'fullyRefunded') ? { fullyRefunded: f.bool('fullyRefunded') } : {}),
   };
 }
 

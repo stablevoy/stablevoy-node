@@ -131,6 +131,10 @@ export function evmPayoutNeedsReview(store: Store): boolean {
 export interface Limits {
   readonly minInvoiceUsdCents: number;
   readonly maxInvoiceUsdCents: number;
+  /** Cap per invoice of a store whose website domain is verified by a file. */
+  readonly fileVerifiedMaxInvoiceUsdCents: number;
+  /** Cap per invoice of a store whose domain is verified by a DNS TXT record. */
+  readonly dnsVerifiedMaxInvoiceUsdCents: number;
   /** The lifetime of an invoice when neither the request nor the store names one. */
   readonly defaultInvoiceLifetimeMinutes: number;
   /** The bounds of expiresInMinutes and of a store's payment window. */
@@ -157,6 +161,8 @@ export function parseLimits(f: Fields): Limits {
   return {
     minInvoiceUsdCents: f.int('minInvoiceUsdCents'),
     maxInvoiceUsdCents: f.int('maxInvoiceUsdCents'),
+    fileVerifiedMaxInvoiceUsdCents: f.int('fileVerifiedMaxInvoiceUsdCents'),
+    dnsVerifiedMaxInvoiceUsdCents: f.int('dnsVerifiedMaxInvoiceUsdCents'),
     defaultInvoiceLifetimeMinutes: f.int('defaultInvoiceLifetimeMinutes'),
     minInvoiceLifetimeMinutes: f.int('minInvoiceLifetimeMinutes'),
     maxInvoiceLifetimeMinutes: f.int('maxInvoiceLifetimeMinutes'),

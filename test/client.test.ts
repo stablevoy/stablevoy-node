@@ -7,7 +7,7 @@ import { realSleep } from '../src/http/Sleep.js';
 import { readFileSync } from 'node:fs';
 import { FakeFetch, json } from './support/FakeFetch.js';
 
-const limits = { minInvoiceUsdCents: 500, maxInvoiceUsdCents: 100000, defaultInvoiceLifetimeMinutes: 60, minInvoiceLifetimeMinutes: 15, maxInvoiceLifetimeMinutes: 10080, apiKeysPerStore: { plugin: 1, mcp: 5, api: 10 }, openInvoicesPerStore: 1000, invoicesPerMinutePerStore: 60 };
+const limits = { minInvoiceUsdCents: 500, maxInvoiceUsdCents: 1000000, fileVerifiedMaxInvoiceUsdCents: 10000000, dnsVerifiedMaxInvoiceUsdCents: 100000000000, defaultInvoiceLifetimeMinutes: 60, minInvoiceLifetimeMinutes: 15, maxInvoiceLifetimeMinutes: 10080, apiKeysPerStore: { plugin: 1, mcp: 5, api: 10 }, openInvoicesPerStore: 1000, invoicesPerMinutePerStore: 60 };
 
 describe('Stablevoy client', () => {
   it('talks to the configured host and names the integration', async () => {

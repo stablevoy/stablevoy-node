@@ -171,6 +171,46 @@ for await (const invoice of stablevoy.invoices.all({ source: InvoiceSourceFilter
 
 A store can have up to 1,000 invoices awaiting payment at once; over that `invoices.create()` fails with `ApiError.OPEN_INVOICE_LIMIT_REACHED`, so cancel the ones you no longer need. `stablevoy.platform.limits()` gives this and the other per-store limits.
 
+## Refund a payment
+
+Refund an invoice in full or in part. Stablevoy never holds the money, so a refund is a request: the buyer names a wallet on a refund page (or you pass one you already know), and you send the stablecoins from your payout wallet. Stablevoy sees the transfer on chain and marks the refund completed.
+
+```ts
+import { RefundStatus } from 'stablevoy';
+
+// The idempotency key makes a retried request return the same refund instead of a second one.
+const { refund, refundUrl } = await stablevoy.refunds.create(
+  invoiceId,
+  { amount: '12.50', currency: 'EUR', reason: 'Out of stock' },
+  { idempotencyKey: `order-${orderId}-refund-1` },
+);
+// Send refundUrl to the buyer. It is shown only in this answer: null when you passed refundAddress
+// and on a repeated request with the same key (make a new one with refunds.newLink()).
+console.log(refund.status === RefundStatus.AWAITING_ADDRESS, refundUrl);
+```
+
+With no input the whole confirmed amount is refunded. `amount` and `currency` go together; `network`, `token` and `refundAddress` pick the payment and the wallet when you know them.
+
+`refunds.list(invoiceId)` gives the refunds of an invoice and, per network and token, what is still left to refund. `refunds.get(id)` reads one, `refunds.cancel(id)` withdraws one whose transfer was not seen yet, so the amount can be refunded again, and `refunds.newLink(id)` makes a new buyer link when the old one was lost. An invoice also carries `refundedAmount` and `fullyRefunded`.
+
+The webhooks `refund.address_provided`, `refund.completed` and `refund.cancelled` carry the refund in `event.refund`; `event.invoice` is null for them, read it with `invoices.get(event.refund.invoiceId)` when you need it. `isRefundEvent(event.type)` tells them apart.
+
+## Export to CSV
+
+Download the transactions or the invoices of a period of UTC days (both ends included, at most 366 days) as CSV for accounting:
+
+```ts
+import { writeFile } from 'node:fs/promises';
+
+const csv = await stablevoy.exports.transactions({ createdFrom: '2026-11-01', createdTo: '2026-11-30' });
+// The string has no byte order mark; add one so Excel opens the file as UTF-8.
+await writeFile('stablevoy-2026-11.csv', `\ufeff${csv}`);
+
+const paid = await stablevoy.exports.invoices({ createdFrom: '2026-11-01', createdTo: '2026-11-30', status: 'paid' });
+```
+
+The transactions file has one row per confirmed payment and per completed refund, with fees and transaction hashes. The invoices file has one row per invoice and takes the same `status` and `source` filters as `invoices.list()`.
+
 ## Totals for a period
 
 Count the invoices of a period and add up what they brought, instead of walking the list. Pass a ready-made period or your own UTC days; one request covers at most 92 days, so ask for a year in four parts.

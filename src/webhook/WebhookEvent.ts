@@ -1,5 +1,7 @@
 import type { Fields } from '../model/Fields.js';
 import { parseInvoice, type Invoice } from '../model/Invoice.js';
+import { parseRefund, type Refund } from '../model/Refund.js';
+import { isRefundEvent } from '../model/RefundEventType.js';
 import { parseSubscription, type Subscription } from '../model/Subscription.js';
 import { isSubscriptionEvent, SubscriptionEventType } from '../model/SubscriptionEventType.js';
 import { parseSubscriptionInvoiceFailure, type SubscriptionInvoiceFailure } from '../model/SubscriptionInvoiceFailure.js';
@@ -17,7 +19,8 @@ import { parseSubscriptionInvoiceFailure, type SubscriptionInvoiceFailure } from
  * payout wallet this store uses changed; `data.payout` holds family, address and source. A shop that anchors its payment
  * links (CheckoutLink) shows the merchant the new wallet to confirm and never takes it from this event. api_key.leaked: GitHub
  * found an API key of the store in public code and it was revoked; webhook_secret.leaked: the same for the webhook signing
- * secret, which the merchant rotates in the dashboard; `invoice` is null for both.
+ * secret, which the merchant rotates in the dashboard; `invoice` is null for both. refund.* (RefundEventType): `refund` is the
+ * refund and `invoice` is null; read the invoice with invoices.get(refund.invoiceId) when you need it.
  * Deliveries can repeat: use `id` to process each event once.
  */
 export interface WebhookEvent {
@@ -28,6 +31,8 @@ export interface WebhookEvent {
   readonly invoice: Invoice | null;
   /** The subscription of a subscription.* event, null for other types. */
   readonly subscription: Subscription | null;
+  /** The refund of a refund.* event, null for other types. */
+  readonly refund: Refund | null;
   /** The plain payment link of the period invoice of a subscription event, null when there is none. Prefer CheckoutLink.forEvent. */
   readonly checkoutUrl: string | null;
   /** Why a period invoice was refused (subscription.invoice_failed, a past_due without invoice), null otherwise. */
@@ -40,13 +45,15 @@ export function parseWebhookEvent(f: Fields): WebhookEvent {
   const type = f.string('type');
   const data = f.object('data');
   const base = { id: f.string('id'), type, createdAt: f.date('createdAt'), data: data.raw() };
+  if (isRefundEvent(type)) return { ...base, invoice: null, subscription: null, refund: parseRefund(data.object('refund')), checkoutUrl: null, failure: null };
   if (!isSubscriptionEvent(type)) {
-    return { ...base, invoice: type.startsWith('invoice.') ? parseInvoice(data.object('invoice')) : null, subscription: null, checkoutUrl: null, failure: null };
+    return { ...base, invoice: type.startsWith('invoice.') ? parseInvoice(data.object('invoice')) : null, subscription: null, refund: null, checkoutUrl: null, failure: null };
   }
   const { invoice, failure } = subscriptionEventParts(type, data);
   return {
     ...base,
     subscription: parseSubscription(data.object('subscription')),
+    refund: null,
     invoice: invoice === null ? null : parseInvoice(invoice),
     checkoutUrl: invoice === null ? null : invoice.string('checkoutUrl'),
     failure: failure === null ? null : parseSubscriptionInvoiceFailure(failure),
