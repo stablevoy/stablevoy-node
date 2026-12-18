@@ -165,7 +165,7 @@ Narrow the list by source, created days (UTC, both ends included) or a search by
 import { InvoiceSourceFilter } from 'stablevoy';
 
 for await (const invoice of stablevoy.invoices.all({ source: InvoiceSourceFilter.PaymentLink, createdFrom: '2026-11-01', createdTo: '2026-11-30' })) {
-  console.log(invoice.id, invoice.source?.kind);
+  console.log(invoice.id, invoice.source.kind);
 }
 ```
 
@@ -312,7 +312,7 @@ Express:
 import express from 'express';
 import { SignatureError, WebhookVerifier, isPaidStatus } from 'stablevoy';
 
-const verifier = new WebhookVerifier(process.env.STABLEVOY_WEBHOOK_SECRET ?? '');
+const verifier = WebhookVerifier.create(process.env.STABLEVOY_WEBHOOK_SECRET ?? '');
 const app = express();
 
 app.post('/stablevoy/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
@@ -334,7 +334,7 @@ Next.js route handler:
 ```ts
 import { WebhookVerifier } from 'stablevoy';
 
-const verifier = new WebhookVerifier(process.env.STABLEVOY_WEBHOOK_SECRET ?? '');
+const verifier = WebhookVerifier.create(process.env.STABLEVOY_WEBHOOK_SECRET ?? '');
 
 export async function POST(request: Request) {
   const event = await verifier.verify(await request.text(), request.headers.get('X-Stablevoy-Signature'));

@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.17.0
+## 2.0.0
+
+Breaking:
+
+- `Invoice` from the API is complete: `pricing` (`InvoicePricing | null`, null when priced in US dollars), `source`, `refundedAmount`, `fullyRefunded` and `shortfallUsdCents` are always there. An answer without one of them is refused with `UnexpectedResponseError` naming the field, like every other required field. Upgrade: drop the `?.` and `?? ...` you used on these fields of invoices read with `invoices.create`, `get`, `list`, `all` and `cancel`.
+- `WebhookEvent.invoice` is an `EventInvoice`: the same invoice with these five fields optional, because a webhook event is stored when it happens and can be redelivered from the dashboard at any time, and an event recorded before a field existed does not carry it. Upgrade: code that reads `event.invoice` keeps its checks for these fields; code that passes `event.invoice` where an `Invoice` is expected takes `EventInvoice` instead.
+- `WebhookVerifier`: the constructor takes `(secret, toleranceSeconds, clock)`, all required; `WebhookVerifier.create(secret, { toleranceSeconds? })` gives the verifier with the system clock and 300 seconds by default. `WebhookVerifierOptions` no longer has `clock`. Upgrade: `new WebhookVerifier(secret)` becomes `WebhookVerifier.create(secret)`, `new WebhookVerifier(secret, { toleranceSeconds: 600 })` becomes `WebhookVerifier.create(secret, { toleranceSeconds: 600 })`; a test with its own clock calls the constructor.
+
+Also in this release:
 
 - `Invoice.shortfallUsdCents`: how much less than the amount due a paid invoice was accepted with under the store's underpayment tolerance, in US cents rounded up; 0 when it was paid in full or is not paid. Also in webhook events; absent only in webhook events created before the underpayment tolerance (a stored event can be redelivered at any time).
 - `InvoiceSummary.shortfallUsdMicros` and `shortfallInvoiceCount`: the shortfall the paid invoices of the range were accepted with under the underpayment tolerance, in millionths of a dollar as a string, and how many of them.

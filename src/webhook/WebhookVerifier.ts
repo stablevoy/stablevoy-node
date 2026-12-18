@@ -7,7 +7,6 @@ import { parseWebhookEvent, type WebhookEvent } from './WebhookEvent.js';
 export interface WebhookVerifierOptions {
   /** How old a signature may be, against replays; 300 seconds by default. */
   readonly toleranceSeconds?: number;
-  readonly clock?: Clock;
 }
 
 const encoder = new TextEncoder();
@@ -30,13 +29,21 @@ export class WebhookVerifier {
   private readonly toleranceSeconds: number;
   private readonly clock: Clock;
 
-  /** `secret` is the webhook signing secret of the store (svwhsec_...; older whsec_... secrets keep working). */
-  constructor(secret: string, options: WebhookVerifierOptions = {}) {
+  /**
+   * `secret` is the webhook signing secret of the store (svwhsec_...; older whsec_... secrets keep working), `toleranceSeconds`
+   * how old a signature may be, `clock` the time to compare it with. WebhookVerifier.create() passes the system clock.
+   */
+  constructor(secret: string, toleranceSeconds: number, clock: Clock) {
     if (secret === '') throw new RangeError('The webhook signing secret is empty. It is shown once when you set the webhook URL in the dashboard.');
-    this.toleranceSeconds = options.toleranceSeconds ?? 300;
-    if (!Number.isInteger(this.toleranceSeconds) || this.toleranceSeconds < 1) throw new RangeError('toleranceSeconds must be a whole number of at least 1');
-    this.clock = options.clock ?? systemClock;
+    if (!Number.isInteger(toleranceSeconds) || toleranceSeconds < 1) throw new RangeError('toleranceSeconds must be a whole number of at least 1');
+    this.toleranceSeconds = toleranceSeconds;
+    this.clock = clock;
     this.key = crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  }
+
+  /** The verifier for a server: the system clock, signatures up to 300 seconds old unless `toleranceSeconds` says otherwise. */
+  static create(secret: string, options: WebhookVerifierOptions = {}): WebhookVerifier {
+    return new WebhookVerifier(secret, options.toleranceSeconds ?? 300, systemClock);
   }
 
   async verify(rawBody: string | Uint8Array, signatureHeader: string | null | undefined): Promise<WebhookEvent> {

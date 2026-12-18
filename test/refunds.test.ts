@@ -108,18 +108,12 @@ describe('refunds read and change', () => {
 });
 
 describe('invoice refund fields', () => {
-  it('reads refundedAmount and fullyRefunded, and leaves them out when an older answer has none', async () => {
+  it('reads refundedAmount and fullyRefunded', async () => {
     const invoice = { ...example('GET', '/v1/invoices/{invoiceId}', 200), refundedAmount: [{ network: 'base', token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', amount: '5000000' }], fullyRefunded: false };
-    const older = example('GET', '/v1/invoices/{invoiceId}', 200);
-    delete older['refundedAmount'];
-    delete older['fullyRefunded'];
-    const { client } = testClient([json(200, invoice), json(200, older)]);
+    const { client } = testClient([json(200, invoice)]);
     const read = await client.invoices.get(INVOICE_ID);
     expect(read.refundedAmount).toEqual([{ network: 'base', token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', amount: '5000000' }]);
     expect(read.fullyRefunded).toBe(false);
-    const old = await client.invoices.get(INVOICE_ID);
-    expect('refundedAmount' in old).toBe(false);
-    expect('fullyRefunded' in old).toBe(false);
   });
 });
 
@@ -129,7 +123,7 @@ describe('refund events', () => {
   const deliver = (type: string, data: Record<string, unknown>) => {
     const body = JSON.stringify({ id: '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', type, createdAt: '2026-12-12T11:03:05.000Z', data });
     const v1 = createHmac('sha256', SECRET).update(`${NOW}.${body}`).digest('hex');
-    return new WebhookVerifier(SECRET, { clock: { now: () => NOW } }).verify(body, `t=${NOW},v1=${v1}`);
+    return new WebhookVerifier(SECRET, 300, { now: () => NOW }).verify(body, `t=${NOW},v1=${v1}`);
   };
 
   it('gives the refund of every refund.* event and no invoice', async () => {

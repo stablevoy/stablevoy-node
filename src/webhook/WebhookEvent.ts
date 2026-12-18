@@ -1,5 +1,5 @@
 import type { Fields } from '../model/Fields.js';
-import { parseInvoice, type Invoice } from '../model/Invoice.js';
+import { parseEventInvoice, type EventInvoice } from '../model/Invoice.js';
 import { parseRefund, type Refund } from '../model/Refund.js';
 import { isRefundEvent } from '../model/RefundEventType.js';
 import { parseSubscription, type Subscription } from '../model/Subscription.js';
@@ -28,7 +28,7 @@ export interface WebhookEvent {
   readonly type: string;
   readonly createdAt: Date;
   /** The invoice of an invoice.* event, or the period invoice of subscription.invoice_created and subscription.past_due; null otherwise. */
-  readonly invoice: Invoice | null;
+  readonly invoice: EventInvoice | null;
   /** The subscription of a subscription.* event, null for other types. */
   readonly subscription: Subscription | null;
   /** The refund of a refund.* event, null for other types. */
@@ -47,14 +47,14 @@ export function parseWebhookEvent(f: Fields): WebhookEvent {
   const base = { id: f.string('id'), type, createdAt: f.date('createdAt'), data: data.raw() };
   if (isRefundEvent(type)) return { ...base, invoice: null, subscription: null, refund: parseRefund(data.object('refund')), checkoutUrl: null, failure: null };
   if (!isSubscriptionEvent(type)) {
-    return { ...base, invoice: type.startsWith('invoice.') ? parseInvoice(data.object('invoice')) : null, subscription: null, refund: null, checkoutUrl: null, failure: null };
+    return { ...base, invoice: type.startsWith('invoice.') ? parseEventInvoice(data.object('invoice')) : null, subscription: null, refund: null, checkoutUrl: null, failure: null };
   }
   const { invoice, failure } = subscriptionEventParts(type, data);
   return {
     ...base,
     subscription: parseSubscription(data.object('subscription')),
     refund: null,
-    invoice: invoice === null ? null : parseInvoice(invoice),
+    invoice: invoice === null ? null : parseEventInvoice(invoice),
     checkoutUrl: invoice === null ? null : invoice.string('checkoutUrl'),
     failure: failure === null ? null : parseSubscriptionInvoiceFailure(failure),
   };

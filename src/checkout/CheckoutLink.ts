@@ -1,6 +1,6 @@
 import { PayoutMismatchError } from '../errors/PayoutMismatchError.js';
 import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
-import type { CreatedInvoice, Invoice } from '../model/Invoice.js';
+import type { CreatedInvoice, EventInvoice } from '../model/Invoice.js';
 import type { WebhookEvent } from '../webhook/WebhookEvent.js';
 import type { AnchoredLink } from './AnchoredLink.js';
 import type { PayoutAnchor } from './PayoutAnchor.js';
@@ -45,7 +45,7 @@ export class CheckoutLink {
     return this.build(event.invoice, event.checkoutUrl, anchor);
   }
 
-  private build(invoice: Invoice, checkoutUrl: string, anchor: PayoutAnchor): AnchoredLink {
+  private build(invoice: EventInvoice, checkoutUrl: string, anchor: PayoutAnchor): AnchoredLink {
     if (!checkoutUrl.startsWith(`${this.siteUrl}/`)) {
       throw new UnexpectedResponseError(`The payment link of the answer is not on ${this.siteUrl}; refusing to send the buyer there`);
     }

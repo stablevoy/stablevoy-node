@@ -17,13 +17,9 @@ describe('prices in other currencies', () => {
     expect(result.invoice.pricing).toEqual({ ...PRICING, rateAt: new Date(PRICING.rateAt) });
   });
 
-  it('reads a USD invoice with pricing null, and an old webhook payload without the field', async () => {
-    const usd = example('GET', '/v1/invoices/{invoiceId}', 200);
-    const old: Record<string, unknown> = { ...usd };
-    delete old['pricing'];
-    const { client } = testClient([json(200, usd), json(200, old)]);
+  it('reads a USD invoice with pricing null', async () => {
+    const { client } = testClient([json(200, example('GET', '/v1/invoices/{invoiceId}', 200))]);
     expect((await client.invoices.get(STORE)).pricing).toBeNull();
-    expect('pricing' in (await client.invoices.get(STORE))).toBe(false);
   });
 
   it.each([

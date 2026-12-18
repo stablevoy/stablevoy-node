@@ -39,7 +39,7 @@ export type { CheckoutFunnel } from './model/CheckoutFunnel.js';
 export type { CheckoutTrail, CheckoutTrailStep } from './model/CheckoutTrail.js';
 export { InvoiceStatus, isPaidStatus } from './model/InvoiceStatus.js';
 export { InvoiceSourceFilter, InvoiceSourceKind, type InvoiceSource } from './model/InvoiceSource.js';
-export type { CreateInvoiceInput, CreatedInvoice, DepositAddress, Invoice, InvoicePage, Payment } from './model/Invoice.js';
+export type { CreateInvoiceInput, CreatedInvoice, DepositAddress, EventInvoice, Invoice, InvoicePage, Payment } from './model/Invoice.js';
 export type { ApiKeysPerStore, Limits, Network, PayoutAddresses, PayoutSources, Pricing, Store, Token } from './model/Platform.js';
 export { canAcceptPayments, evmPayoutNeedsReview, EVM_PAYOUT_STATUS, PAYOUT_SOURCE } from './model/Platform.js';
 export type { InvoiceRange } from './model/InvoiceRange.js';

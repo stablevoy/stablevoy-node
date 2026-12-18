@@ -172,11 +172,15 @@ describe('invoices', () => {
     ]);
   });
 
-  it('reads the source of a single invoice, and none from an older API', async () => {
-    const older = Object.fromEntries(Object.entries(example('GET', '/v1/invoices/{invoiceId}', 200)).filter(([key]) => key !== 'source'));
-    const { client } = testClient([json(200, example('GET', '/v1/invoices/{invoiceId}', 200)), json(200, older)]);
-    expect((await client.invoices.get(ID)).source?.kind).toBe('plugin');
-    expect(await client.invoices.get(ID)).not.toHaveProperty('source');
+  it('reads the source of a single invoice', async () => {
+    const { client } = testClient([json(200, example('GET', '/v1/invoices/{invoiceId}', 200))]);
+    expect((await client.invoices.get(ID)).source.kind).toBe('plugin');
+  });
+
+  it.each(['pricing', 'source', 'refundedAmount', 'fullyRefunded', 'shortfallUsdCents'])('refuses an invoice answer without %s', async (key) => {
+    const answer = Object.fromEntries(Object.entries(example('GET', '/v1/invoices/{invoiceId}', 200)).filter(([name]) => name !== key));
+    const { client } = testClient([json(200, answer)]);
+    await expect(client.invoices.get(ID)).rejects.toThrow(`invoice.${key} is missing`);
   });
 
   it('reads the shortfall accepted under the underpayment tolerance', async () => {

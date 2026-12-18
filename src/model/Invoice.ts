@@ -33,11 +33,8 @@ export interface Invoice {
   readonly status: string;
   /** For an invoice priced in another currency: that price converted at creation, rounded up to the cent. */
   readonly amountUsdCents: number;
-  /**
-   * The price and rate of an invoice created in another currency than USD; null when it was priced in USD. Absent only on
-   * webhook events recorded before 19 November 2026, which did not carry it.
-   */
-  readonly pricing?: InvoicePricing | null;
+  /** The price and rate of an invoice created in another currency than USD; null when it was priced in USD. */
+  readonly pricing: InvoicePricing | null;
   readonly feeBps: number;
   readonly invoiceSalt: string;
   readonly externalReference: string | null;
@@ -48,27 +45,47 @@ export interface Invoice {
   readonly createdAt: Date;
   readonly depositAddresses: readonly DepositAddress[];
   readonly payments: readonly Payment[];
-  /** Where the invoice came from; absent only on invoices from an API older than 31 October 2026 and on webhook events recorded before 3 November 2026, which did not carry it. */
-  readonly source?: InvoiceSource;
-  /** Completed refunds per network and token; empty when nothing was refunded. Absent on invoices and events from before 13 December 2026. */
-  readonly refundedAmount?: readonly RefundedAmount[];
-  /** true when completed refunds cover every confirmed payment in full. A refund never changes the invoice status. Absent like refundedAmount. */
-  readonly fullyRefunded?: boolean;
+  /** Where the invoice came from; kind 'not_recorded' for invoices made before sources were recorded. */
+  readonly source: InvoiceSource;
+  /** Completed refunds per network and token; empty when nothing was refunded. */
+  readonly refundedAmount: readonly RefundedAmount[];
+  /** true when completed refunds cover every confirmed payment in full. A refund never changes the invoice status. */
+  readonly fullyRefunded: boolean;
   /**
    * How much less than the amount due a paid invoice was accepted with under the store's underpayment tolerance, in US cents
-   * rounded up; 0 when it was paid in full or is not paid. Always in API answers; absent only in webhook events created before the
-   * underpayment tolerance (a stored event can be redelivered from the dashboard at any time).
+   * rounded up; 0 when it was paid in full or is not paid.
    */
-  readonly shortfallUsdCents?: number;
+  readonly shortfallUsdCents: number;
 }
 
-export function parseInvoice(f: Fields): Invoice {
+/** The fields added to invoices after webhook events were first recorded. */
+type LateInvoiceField = 'pricing' | 'source' | 'refundedAmount' | 'fullyRefunded' | 'shortfallUsdCents';
+
+/**
+ * The invoice inside a webhook event. A webhook event is stored when it happens and can be redelivered from the dashboard at
+ * any time, so an event recorded before a field existed does not carry it: `pricing` (before 19 November 2026), `source`
+ * (before 3 November 2026), `refundedAmount` and `fullyRefunded` (before 13 December 2026), `shortfallUsdCents` (before the
+ * underpayment tolerance). Each of them is absent only then; the rest is as in Invoice.
+ */
+export type EventInvoice = Omit<Invoice, LateInvoiceField> & Partial<Pick<Invoice, LateInvoiceField>>;
+
+const lateFields: { readonly [K in LateInvoiceField]: (f: Fields) => Invoice[K] } = {
+  pricing: (f) => {
+    const pricing = f.nullableObject('pricing');
+    return pricing === null ? null : parseInvoicePricing(pricing);
+  },
+  source: (f) => parseInvoiceSource(f.nullableObject('source')),
+  refundedAmount: (f) => f.objects('refundedAmount', parseRefundedAmount),
+  fullyRefunded: (f) => f.bool('fullyRefunded'),
+  shortfallUsdCents: (f) => f.int('shortfallUsdCents'),
+};
+
+function parseInvoiceBase(f: Fields): Omit<Invoice, LateInvoiceField> {
   return {
     id: f.string('id'),
     storeId: f.string('storeId'),
     status: f.string('status'),
     amountUsdCents: f.int('amountUsdCents'),
-    ...(Object.hasOwn(f.raw(), 'pricing') ? { pricing: f.raw()['pricing'] === null ? null : parseInvoicePricing(f.object('pricing')) } : {}),
     feeBps: f.int('feeBps'),
     invoiceSalt: f.string('invoiceSalt'),
     externalReference: f.nullableString('externalReference'),
@@ -94,10 +111,31 @@ export function parseInvoice(f: Fields): Invoice {
       screeningStatus: p.string('screeningStatus'),
       detectedAt: p.date('detectedAt'),
     })),
-    ...(Object.hasOwn(f.raw(), 'source') ? { source: parseInvoiceSource(f.raw()['source'] === null ? null : f.object('source')) } : {}),
-    ...(Object.hasOwn(f.raw(), 'refundedAmount') ? { refundedAmount: f.objects('refundedAmount', parseRefundedAmount) } : {}),
-    ...(Object.hasOwn(f.raw(), 'fullyRefunded') ? { fullyRefunded: f.bool('fullyRefunded') } : {}),
-    ...(Object.hasOwn(f.raw(), 'shortfallUsdCents') ? { shortfallUsdCents: f.int('shortfallUsdCents') } : {}),
+  };
+}
+
+/** An invoice of an API answer: every field is required, a missing one is refused with its path. */
+export function parseInvoice(f: Fields): Invoice {
+  return {
+    ...parseInvoiceBase(f),
+    pricing: lateFields.pricing(f),
+    source: lateFields.source(f),
+    refundedAmount: lateFields.refundedAmount(f),
+    fullyRefunded: lateFields.fullyRefunded(f),
+    shortfallUsdCents: lateFields.shortfallUsdCents(f),
+  };
+}
+
+/** The invoice of a webhook event: the late fields are read when the event carries them. */
+export function parseEventInvoice(f: Fields): EventInvoice {
+  const carried = (key: LateInvoiceField): boolean => Object.hasOwn(f.raw(), key);
+  return {
+    ...parseInvoiceBase(f),
+    ...(carried('pricing') ? { pricing: lateFields.pricing(f) } : {}),
+    ...(carried('source') ? { source: lateFields.source(f) } : {}),
+    ...(carried('refundedAmount') ? { refundedAmount: lateFields.refundedAmount(f) } : {}),
+    ...(carried('fullyRefunded') ? { fullyRefunded: lateFields.fullyRefunded(f) } : {}),
+    ...(carried('shortfallUsdCents') ? { shortfallUsdCents: lateFields.shortfallUsdCents(f) } : {}),
   };
 }
 

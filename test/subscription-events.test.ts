@@ -20,7 +20,7 @@ const FAILURE = { reason: 'networks_unavailable', message: 'No network can take 
 async function deliver(type: string, data: Record<string, unknown>) {
   const body = JSON.stringify({ id: '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', type, createdAt: '2026-12-06T12:00:00.000Z', data });
   const v1 = createHmac('sha256', SECRET).update(`${NOW}.${body}`).digest('hex');
-  return new WebhookVerifier(SECRET, { clock: { now: () => NOW } }).verify(body, `t=${NOW},v1=${v1}`);
+  return new WebhookVerifier(SECRET, 300, { now: () => NOW }).verify(body, `t=${NOW},v1=${v1}`);
 }
 
 const payout = (INVOICE['depositAddresses'] as { payoutAddress: string }[])[0]?.payoutAddress ?? '';
