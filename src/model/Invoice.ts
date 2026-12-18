@@ -54,6 +54,11 @@ export interface Invoice {
   readonly refundedAmount?: readonly RefundedAmount[];
   /** true when completed refunds cover every confirmed payment in full. A refund never changes the invoice status. Absent like refundedAmount. */
   readonly fullyRefunded?: boolean;
+  /**
+   * How much less than the amount due a paid invoice was accepted with under the store's underpayment tolerance, in US cents
+   * rounded up; 0 when it was paid in full or is not paid. Absent on invoices and events from before December 2026.
+   */
+  readonly shortfallUsdCents?: number;
 }
 
 export function parseInvoice(f: Fields): Invoice {
@@ -91,6 +96,7 @@ export function parseInvoice(f: Fields): Invoice {
     ...(Object.hasOwn(f.raw(), 'source') ? { source: parseInvoiceSource(f.raw()['source'] === null ? null : f.object('source')) } : {}),
     ...(Object.hasOwn(f.raw(), 'refundedAmount') ? { refundedAmount: f.objects('refundedAmount', parseRefundedAmount) } : {}),
     ...(Object.hasOwn(f.raw(), 'fullyRefunded') ? { fullyRefunded: f.bool('fullyRefunded') } : {}),
+    ...(Object.hasOwn(f.raw(), 'shortfallUsdCents') ? { shortfallUsdCents: f.int('shortfallUsdCents') } : {}),
   };
 }
 

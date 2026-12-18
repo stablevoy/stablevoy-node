@@ -1,4 +1,3 @@
-import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
 import type { Transport } from '../http/Transport.js';
 import { Fields } from '../model/Fields.js';
 import { parseCurrency, type Currency } from '../model/Currency.js';
@@ -26,7 +25,6 @@ export class Currencies {
   }
 
   private static parse(data: unknown): Currency[] {
-    if (!Array.isArray(data)) throw new UnexpectedResponseError('currencies is not a list');
-    return data.map((item, i) => parseCurrency(Fields.of(item, `currencies[${i}]`)));
+    return Fields.listOf(data, 'currencies', parseCurrency);
   }
 }

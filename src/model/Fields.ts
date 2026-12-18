@@ -15,6 +15,12 @@ export class Fields {
     return new Fields(value as Record<string, unknown>, path);
   }
 
+  /** Each item of a decoded JSON list of objects, parsed with `parse`; the items are named path[0], path[1], ... in errors. */
+  static listOf<T>(value: unknown, path: string, parse: (item: Fields) => T): T[] {
+    if (!Array.isArray(value)) throw new UnexpectedResponseError(`${path} is not a list`);
+    return value.map((item, i) => parse(Fields.of(item, `${path}[${i}]`)));
+  }
+
   string(key: string): string {
     const value = this.value(key);
     if (typeof value !== 'string') throw this.wrong(key, 'a string');
@@ -69,11 +75,11 @@ export class Fields {
 
   /** Each item of a list of objects, parsed with `parse`. */
   objects<T>(key: string, parse: (item: Fields) => T): T[] {
-    return this.list(key).map((item, i) => parse(Fields.of(item, `${this.path}.${key}[${i}]`)));
+    return Fields.listOf(this.list(key), this.pathOf(key), parse);
   }
 
   object(key: string): Fields {
-    return Fields.of(this.value(key), `${this.path}.${key}`);
+    return Fields.of(this.value(key), this.pathOf(key));
   }
 
   /** An object or null; the key itself must be there. */
@@ -91,7 +97,7 @@ export class Fields {
   }
 
   private value(key: string): unknown {
-    if (!Object.hasOwn(this.data, key)) throw new UnexpectedResponseError(`${this.path}.${key} is missing`);
+    if (!Object.hasOwn(this.data, key)) throw new UnexpectedResponseError(`${this.pathOf(key)} is missing`);
     return this.data[key];
   }
 
@@ -102,6 +108,6 @@ export class Fields {
   }
 
   private wrong(key: string, expected: string): UnexpectedResponseError {
-    return new UnexpectedResponseError(`${this.path}.${key} is not ${expected}`);
+    return new UnexpectedResponseError(`${this.pathOf(key)} is not ${expected}`);
   }
 }

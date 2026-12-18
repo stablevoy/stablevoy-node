@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.17.0
+
+- `Invoice.shortfallUsdCents`: how much less than the amount due a paid invoice was accepted with under the store's underpayment tolerance, in US cents rounded up; 0 when it was paid in full or is not paid. Read when the API sends it, also in webhook events.
+- `Store.underpaymentTolerance` (`UnderpaymentTolerance`: `percentBps`, `maxUsdCents`, `capPercentBps`, `capUsdCents`): how much less than the amount due new EVM invoices of the store accept, the smaller of the two applying. Read only; it is set in the dashboard with a wallet signature. Tron invoices always need the exact amount.
+- The bundled OpenAPI snapshot is refreshed with the underpayment tolerance.
+- Internal: one `Fields` helper reads every list of objects in an answer (the nested lists and the networks, currencies and unmatched transfers answers); error messages and the public API are unchanged.
+- Dev dependencies updated: @types/node 26.6.12, eslint 10.17.0, typescript-eslint 8.76.0 (now pinned exactly). Not taken: typescript 7 (major). The package itself still has no runtime dependencies.
+- Needs the API with the underpayment tolerance (December 2026) for the new fields; older APIs keep working, the fields are absent.
+
 ## 1.16.0
 
 - Refunds: `refunds.create(invoiceId, input, { idempotencyKey })` asks for a full or partial refund (`amount` with `currency`, `network`, `token`, `refundAddress`, `reason`, all optional) and returns the refund with the buyer's `refundUrl` (null when the wallet was passed); `refunds.list(invoiceId)` adds what is left to refund per network and token; `refunds.get(id)`, `refunds.cancel(id)` and `refunds.newLink(id)`. The input is checked before any request.

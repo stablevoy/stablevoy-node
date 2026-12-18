@@ -67,7 +67,7 @@ describe('subscriptions.create', () => {
     ['an invalid date', { ...MONTHLY, startsAt: new Date('not a date') }],
   ])('refuses %s before sending anything', async (_name, input) => {
     const { client, http } = testClient([]);
-    await expect(client.subscriptions.create(input as CreateSubscriptionInput)).rejects.toThrow(RangeError);
+    await expect(client.subscriptions.create(input)).rejects.toThrow(RangeError);
     expect(http.requests).toEqual([]);
   });
 

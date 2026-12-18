@@ -44,6 +44,7 @@ export type { ApiKeysPerStore, Limits, Network, PayoutAddresses, PayoutSources, 
 export { canAcceptPayments, evmPayoutNeedsReview, EVM_PAYOUT_STATUS, PAYOUT_SOURCE } from './model/Platform.js';
 export type { InvoiceRange } from './model/InvoiceRange.js';
 export { invoiceRangeContains } from './model/InvoiceRange.js';
+export type { UnderpaymentTolerance } from './model/UnderpaymentTolerance.js';
 export type { WebhookHealth } from './model/WebhookHealth.js';
 export { WEBHOOK_HEALTH_STATUS } from './model/WebhookHealth.js';
 export { PayoutAnchor } from './checkout/PayoutAnchor.js';

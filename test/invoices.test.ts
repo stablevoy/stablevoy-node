@@ -179,6 +179,14 @@ describe('invoices', () => {
     expect(await client.invoices.get(ID)).not.toHaveProperty('source');
   });
 
+  it('reads the shortfall accepted under the underpayment tolerance, and none from an older API', async () => {
+    const invoice = example('GET', '/v1/invoices/{invoiceId}', 200);
+    const older = Object.fromEntries(Object.entries(invoice).filter(([key]) => key !== 'shortfallUsdCents'));
+    const { client } = testClient([json(200, { ...invoice, shortfallUsdCents: 80 }), json(200, older)]);
+    expect((await client.invoices.get(ID)).shortfallUsdCents).toBe(80);
+    expect(await client.invoices.get(ID)).not.toHaveProperty('shortfallUsdCents');
+  });
+
   it.each([{ createdFrom: '1.10.2026' }, { createdTo: '2026-10-1' }, { search: '' }, { search: 'x'.repeat(201) }])('refuses the filter %o before sending anything', async (filter) => {
     const { client, http } = testClient([]);
     await expect(client.invoices.list(filter)).rejects.toThrow(RangeError);

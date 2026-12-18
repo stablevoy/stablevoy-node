@@ -283,6 +283,8 @@ if (!invoiceRangeContains(store.invoiceRange, orderTotalUsdCents)) {
 
 `store.invoiceRange` is the range that applies to the store now: the account bounds (the platform ones, or a higher or lower cap set for the account on request) narrowed by the store minimum and maximum. Use it instead of computing a range from `platform.limits()`.
 
+`store.underpaymentTolerance` tells how much less than the amount due the store's new EVM invoices accept (`percentBps` and `maxUsdCents`, the smaller applies; both 0 means the exact amount). The merchant sets it in the dashboard; Tron invoices always need the exact amount. A paid invoice accepted below its amount carries the difference in `invoice.shortfallUsdCents` (0 when paid in full).
+
 ## Connect a shop in one click
 
 A shop integration can get its API key and webhook secret without the merchant copying them: it sends the merchant to the Stablevoy dashboard with a PKCE challenge, gets a code back on its callback URL and redeems it. This call needs no API key, since the shop has none yet. The code works once, so the call is never retried.

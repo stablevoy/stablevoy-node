@@ -1,6 +1,7 @@
 import type { Fields } from './Fields.js';
 import { parseWebhookHealth, type WebhookHealth } from './WebhookHealth.js';
 import { parseInvoiceRange, type InvoiceRange } from './InvoiceRange.js';
+import { parseUnderpaymentTolerance, type UnderpaymentTolerance } from './UnderpaymentTolerance.js';
 
 /** Values of Store.evmPayoutStatus. */
 export const EVM_PAYOUT_STATUS = {
@@ -59,6 +60,8 @@ export interface Store {
   readonly webhookHealth: WebhookHealth | null;
   /** The amounts an invoice of this store may have now; offer the payment method only inside it (invoiceRangeContains). */
   readonly invoiceRange: InvoiceRange;
+  /** How much less than the amount due new EVM invoices accept. Absent from an API older than December 2026. */
+  readonly underpaymentTolerance?: UnderpaymentTolerance;
 }
 
 export interface PayoutSources {
@@ -94,6 +97,7 @@ export function parseStore(f: Fields): Store {
     archivedAt: f.nullableDate('archivedAt'),
     webhookHealth: parseOptionalWebhookHealth(f.nullableObject('webhookHealth')),
     invoiceRange: parseInvoiceRange(f.object('invoiceRange')),
+    ...(Object.hasOwn(f.raw(), 'underpaymentTolerance') ? { underpaymentTolerance: parseUnderpaymentTolerance(f.object('underpaymentTolerance')) } : {}),
   };
 }
 

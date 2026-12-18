@@ -1,4 +1,3 @@
-import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
 import type { Transport } from '../http/Transport.js';
 import { Fields } from '../model/Fields.js';
 import { parseLimits, parseNetwork, parsePricing, type Limits, type Network, type Pricing } from '../model/Platform.js';
@@ -16,8 +15,6 @@ export class Platform {
   }
 
   async networks(): Promise<Network[]> {
-    const data = await this.transport.get('/v1/networks');
-    if (!Array.isArray(data)) throw new UnexpectedResponseError('networks is not a list');
-    return data.map((item, i) => parseNetwork(Fields.of(item, `networks[${i}]`)));
+    return Fields.listOf(await this.transport.get('/v1/networks'), 'networks', parseNetwork);
   }
 }
