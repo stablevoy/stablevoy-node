@@ -21,7 +21,14 @@ describe('invoice summary', () => {
       invoicedUsdCents: summary['invoicedUsdCents'],
       receivedUsdMicros: summary['receivedUsdMicros'],
       byNetwork: summary['byNetwork'],
+      shortfallUsdMicros: summary['shortfallUsdMicros'],
+      shortfallInvoiceCount: summary['shortfallInvoiceCount'],
     });
+  });
+
+  it.each(['shortfallUsdMicros', 'shortfallInvoiceCount'])('refuses an answer without %s', async (key) => {
+    const broken = Object.fromEntries(Object.entries(example('GET', '/v1/invoices/summary', 200)).filter(([name]) => name !== key));
+    await expect(testClient([json(200, broken)]).client.invoices.summary({ period: SummaryPeriod.THIS_MONTH })).rejects.toThrow(`summary.${key} is missing`);
   });
 
   it('asks for own days', async () => {

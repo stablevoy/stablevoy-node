@@ -33,6 +33,12 @@ describe('WebhookVerifier', () => {
     expect(older.invoice?.source).toBeUndefined();
   });
 
+  it('accepts a stored invoice event created before the underpayment tolerance, without the shortfall', async () => {
+    const older = await new WebhookVerifier(vectors.secret, at(paid.timestamp)).verify(paid.body, paid.header);
+    expect(older.invoice).not.toBeNull();
+    expect(older.invoice).not.toHaveProperty('shortfallUsdCents');
+  });
+
   it('gives the data of a payout attention event without an invoice', async () => {
     const c = vectors.cases[3];
     if (c === undefined || c.name !== 'store.payout_attention') throw new Error('fixture');

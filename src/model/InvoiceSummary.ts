@@ -37,6 +37,10 @@ export interface InvoiceSummary {
   /** The money that counts for them (confirmed and screened clear), in millionths of a dollar, as a string. */
   readonly receivedUsdMicros: string;
   readonly byNetwork: readonly NetworkTotal[];
+  /** How much less than the amount due the paid invoices were accepted with under the store's underpayment tolerance, in millionths of a dollar, as a string. */
+  readonly shortfallUsdMicros: string;
+  /** How many paid invoices were accepted short. */
+  readonly shortfallInvoiceCount: number;
 }
 
 export function parseInvoiceSummary(f: Fields): InvoiceSummary {
@@ -50,5 +54,7 @@ export function parseInvoiceSummary(f: Fields): InvoiceSummary {
     invoicedUsdCents: f.int('invoicedUsdCents'),
     receivedUsdMicros: f.string('receivedUsdMicros'),
     byNetwork: f.objects('byNetwork', (n) => ({ network: n.string('network'), token: n.string('token'), payments: n.int('payments'), receivedUsdMicros: n.string('receivedUsdMicros') })),
+    shortfallUsdMicros: f.string('shortfallUsdMicros'),
+    shortfallInvoiceCount: f.int('shortfallInvoiceCount'),
   };
 }

@@ -115,13 +115,13 @@ describe('store and platform', () => {
     await expect(testClient([json(200, old)]).client.platform.limits()).rejects.toBeInstanceOf(UnexpectedResponseError);
   });
 
-  it('reads the underpayment tolerance, and none from an older API', async () => {
+  it('reads the underpayment tolerance, and refuses a store without it or with a partial one', async () => {
     const store = example('GET', '/v1/store', 200);
     const tolerance = { percentBps: 100, maxUsdCents: 500, capPercentBps: 1000, capUsdCents: 1000 };
-    const older = Object.fromEntries(Object.entries(store).filter(([key]) => key !== 'underpaymentTolerance'));
-    const { client } = testClient([json(200, { ...store, underpaymentTolerance: tolerance }), json(200, older), json(200, { ...store, underpaymentTolerance: { percentBps: 100 } })]);
+    const without = Object.fromEntries(Object.entries(store).filter(([key]) => key !== 'underpaymentTolerance'));
+    const { client } = testClient([json(200, { ...store, underpaymentTolerance: tolerance }), json(200, without), json(200, { ...store, underpaymentTolerance: { percentBps: 100 } })]);
     expect((await client.stores.current()).underpaymentTolerance).toEqual(tolerance);
-    expect(await client.stores.current()).not.toHaveProperty('underpaymentTolerance');
+    await expect(client.stores.current()).rejects.toThrow('store.underpaymentTolerance is missing');
     await expect(client.stores.current()).rejects.toBeInstanceOf(UnexpectedResponseError);
   });
 

@@ -2,12 +2,12 @@
 
 ## 1.17.0
 
-- `Invoice.shortfallUsdCents`: how much less than the amount due a paid invoice was accepted with under the store's underpayment tolerance, in US cents rounded up; 0 when it was paid in full or is not paid. Read when the API sends it, also in webhook events.
+- `Invoice.shortfallUsdCents`: how much less than the amount due a paid invoice was accepted with under the store's underpayment tolerance, in US cents rounded up; 0 when it was paid in full or is not paid. Also in webhook events; absent only in webhook events created before the underpayment tolerance (a stored event can be redelivered at any time).
+- `InvoiceSummary.shortfallUsdMicros` and `shortfallInvoiceCount`: the shortfall the paid invoices of the range were accepted with under the underpayment tolerance, in millionths of a dollar as a string, and how many of them.
 - `Store.underpaymentTolerance` (`UnderpaymentTolerance`: `percentBps`, `maxUsdCents`, `capPercentBps`, `capUsdCents`): how much less than the amount due new EVM invoices of the store accept, the smaller of the two applying. Read only; it is set in the dashboard with a wallet signature. Tron invoices always need the exact amount.
 - The bundled OpenAPI snapshot is refreshed with the underpayment tolerance.
 - Internal: one `Fields` helper reads every list of objects in an answer (the nested lists and the networks, currencies and unmatched transfers answers); error messages and the public API are unchanged.
 - Dev dependencies updated: @types/node 26.6.12, eslint 10.17.0, typescript-eslint 8.76.0 (now pinned exactly). Not taken: typescript 7 (major). The package itself still has no runtime dependencies.
-- Needs the API with the underpayment tolerance (December 2026) for the new fields; older APIs keep working, the fields are absent.
 
 ## 1.16.0
 
