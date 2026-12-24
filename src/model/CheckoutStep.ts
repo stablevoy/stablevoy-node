@@ -17,6 +17,8 @@ export const CheckoutStep = {
   WALLET_FAILED: 'wallet_failed',
   /** The wallet sent the transaction. */
   TX_SENT: 'tx_sent',
+  /** The transaction the wallet sent failed on the network. */
+  TX_FAILED: 'tx_failed',
   /** The first payment was seen on chain (trail only). */
   DETECTED: 'detected',
   PAID: 'paid',

@@ -35,6 +35,8 @@ export { isRefundEvent, RefundEventType } from './model/RefundEventType.js';
 export type { InvoicePricing } from './model/InvoicePricing.js';
 export { SummaryPeriod, type InvoiceSummary, type InvoiceSummaryInput, type NetworkTotal, type SummaryPeriodName } from './model/InvoiceSummary.js';
 export { CheckoutStep, CheckoutSurface } from './model/CheckoutStep.js';
+export { WalletFailureReason } from './model/WalletFailureReason.js';
+export { WalletConnection } from './model/WalletConnection.js';
 export type { CheckoutFunnel } from './model/CheckoutFunnel.js';
 export type { CheckoutTrail, CheckoutTrailStep } from './model/CheckoutTrail.js';
 export { InvoiceStatus, isPaidStatus } from './model/InvoiceStatus.js';
