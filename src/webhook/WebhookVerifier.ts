@@ -1,5 +1,6 @@
 import { SignatureError } from '../errors/SignatureError.js';
 import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
+import { cleanSecret } from '../keys/cleanSecret.js';
 import { Fields } from '../model/Fields.js';
 import { systemClock, type Clock } from '../time/Clock.js';
 import { parseWebhookEvent, type WebhookEvent } from './WebhookEvent.js';
@@ -34,11 +35,12 @@ export class WebhookVerifier {
    * how old a signature may be, `clock` the time to compare it with. WebhookVerifier.create() passes the system clock.
    */
   constructor(secret: string, toleranceSeconds: number, clock: Clock) {
-    if (secret === '') throw new RangeError('The webhook signing secret is empty. It is shown once when you set the webhook URL in the dashboard.');
+    const text = cleanSecret(secret);
+    if (text === null) throw new RangeError('The webhook signing secret is empty or has a space, a line break or another character a secret never has. It is shown once when you set the webhook URL in the dashboard.');
     if (!Number.isInteger(toleranceSeconds) || toleranceSeconds < 1) throw new RangeError('toleranceSeconds must be a whole number of at least 1');
     this.toleranceSeconds = toleranceSeconds;
     this.clock = clock;
-    this.key = crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    this.key = crypto.subtle.importKey('raw', encoder.encode(text), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   }
 
   /** The verifier for a server: the system clock, signatures up to 300 seconds old unless `toleranceSeconds` says otherwise. */

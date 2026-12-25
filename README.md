@@ -306,6 +306,8 @@ const connected = await StablevoyConnect.create().exchange({ code, codeVerifier,
 // Store connected.apiKey and connected.webhookSecret; connected.storeName is the store the merchant chose.
 ```
 
+The answer holds the key and the secret in plain text, so save them and never log the object.
+
 When the merchant disconnects the shop, give the key up so it stops working at once. A key that is already revoked answers with `AuthenticationError`, which for a disconnect means the same:
 
 ```ts
@@ -380,7 +382,7 @@ if (checkApiKey(input) === 'mistyped') console.log('A character is wrong or miss
 
 Every error extends `StablevoyError`. API errors are `ApiError` with the HTTP `status`, a stable `code`, a readable `detail` and a link to the [error catalog](https://stablevoy.com/docs/api/errors/); the ones you may want to handle on their own are `AuthenticationError`, `ValidationError` (with `issues`), `NotFoundError`, `RateLimitedError` and `MaintenanceError`. `TransportError` means no answer at all.
 
-Reads, and creates that carry an idempotency key, are retried on rate limits, maintenance, gateway errors while the API restarts (502, 504, 520 to 524) and failed connections, at most twice and only for waits of up to 10 seconds. Anything longer reaches you with `retryAfterSeconds`, so a request never hangs.
+Reads, and creates that carry an idempotency key, are retried on rate limits, maintenance, gateway errors while the API restarts (502, 504, 520 to 524) and failed connections, at most twice and only for waits of up to 10 seconds. Anything longer reaches you with `retryAfterSeconds`, so a request never hangs. An answer over 256 MiB is refused with `UnexpectedResponseError`.
 
 ```ts
 import { RetryPolicy, Stablevoy } from 'stablevoy';

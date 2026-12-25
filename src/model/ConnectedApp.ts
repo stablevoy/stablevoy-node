@@ -2,7 +2,7 @@ import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
 import type { Fields } from './Fields.js';
 import { checkApiKey } from '../keys/KeyFormat.js';
 
-/** One store an app on the merchant's computer was approved for, with its new API key. */
+/** One store an app on the merchant's computer was approved for, with its new API key in plain text: save it, never log this object. */
 export interface ConnectedAppStore {
   readonly storeId: string;
   readonly storeName: string;

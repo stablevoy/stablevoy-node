@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { SignatureError } from '../src/errors/SignatureError.js';
 import { WebhookVerifier } from '../src/webhook/WebhookVerifier.js';
@@ -123,6 +124,22 @@ describe('WebhookVerifier', () => {
     await expect(WebhookVerifier.create(vectors.secret).verify(paid.body, tenMinutesAgo)).rejects.toThrow('too old');
     expect((await WebhookVerifier.create(vectors.secret, { toleranceSeconds: 900 }).verify(paid.body, tenMinutesAgo)).type).toBe('invoice.paid');
     expect((await WebhookVerifier.create(vectors.secret).verify(paid.body, await sign(now - 60))).type).toBe('invoice.paid');
+  });
+
+  it.each([' ', '\n', '\r\n', 'whsec_first\nsecond', 'whsec_\u00e9'])('refuses the secret %j without repeating it, so no event signed with it can pass', (secret) => {
+    const create = () => WebhookVerifier.create(secret);
+    expect(create).toThrow(RangeError);
+    expect(create).toThrow('The webhook signing secret is empty or has a space');
+    expect(create).not.toThrow(/first|second/);
+  });
+
+  it('accepts a secret read from a file with a line break at the end', async () => {
+    expect((await new WebhookVerifier(`${vectors.secret}\n`, 300, at(paid.timestamp)).verify(paid.body, paid.header)).type).toBe('invoice.paid');
+  });
+
+  it('does not show the secret when it is logged', () => {
+    const verifier = WebhookVerifier.create(vectors.secret);
+    expect(JSON.stringify(verifier) + inspect(verifier, { depth: null, showHidden: true })).not.toContain(vectors.secret);
   });
 
   it('needs a secret and a whole positive tolerance', () => {

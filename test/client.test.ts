@@ -5,6 +5,7 @@ import { Stablevoy } from '../src/Stablevoy.js';
 import { VERSION } from '../src/version.js';
 import { realSleep } from '../src/http/Sleep.js';
 import { readFileSync } from 'node:fs';
+import { inspect } from 'node:util';
 import { FakeFetch, json } from './support/FakeFetch.js';
 
 const limits = { minInvoiceUsdCents: 500, maxInvoiceUsdCents: 1000000, fileVerifiedMaxInvoiceUsdCents: 10000000, dnsVerifiedMaxInvoiceUsdCents: 100000000000, defaultInvoiceLifetimeMinutes: 60, minInvoiceLifetimeMinutes: 15, maxInvoiceLifetimeMinutes: 10080, apiKeysPerStore: { plugin: 1, mcp: 5, api: 10 }, openInvoicesPerStore: 1000, invoicesPerMinutePerStore: 60 };
@@ -74,6 +75,26 @@ describe('Stablevoy client', () => {
 
   it('refuses an empty key', () => {
     expect(() => Stablevoy.create({ apiKey: ' ', fetch: new FakeFetch().fetch })).toThrow('The API key is empty');
+  });
+
+  it.each(['sk_test_key\n', ' sk_test_key\r\n'])('sends the key %j without what surrounds it', async (apiKey) => {
+    const http = new FakeFetch(json(200, limits));
+    await Stablevoy.create({ apiKey, fetch: http.fetch }).platform.limits();
+    expect(http.last().headers['Authorization']).toBe('Bearer sk_test_key');
+  });
+
+  it('refuses a key with a line break inside without repeating it', () => {
+    const create = () => Stablevoy.create({ apiKey: 'sk_live_first\nsecond', fetch: new FakeFetch().fetch });
+    expect(create).toThrow(ConfigurationError);
+    expect(create).not.toThrow(/first|second/);
+  });
+
+  it('does not show the key when the client or a part of it is logged', () => {
+    const client = Stablevoy.create({ apiKey: 'sk_test_hidden', fetch: new FakeFetch().fetch });
+    for (const logged of [client, client.invoices, client.stores]) {
+      expect(JSON.stringify(logged)).not.toContain('sk_test_hidden');
+      expect(inspect(logged, { depth: null, showHidden: true })).not.toContain('sk_test_hidden');
+    }
   });
 
   it('uses the global fetch by default and fails loudly without one', () => {

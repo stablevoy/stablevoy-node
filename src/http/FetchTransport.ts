@@ -2,7 +2,9 @@ import type { ApiError } from '../errors/ApiError.js';
 import { ConfigurationError } from '../errors/ConfigurationError.js';
 import { TransportError } from '../errors/TransportError.js';
 import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
+import { cleanSecret } from '../keys/cleanSecret.js';
 import type { ErrorFactory } from './ErrorFactory.js';
+import { MAX_ANSWER_BYTES, readAnswer } from './readAnswer.js';
 import type { RetryPolicy } from './RetryPolicy.js';
 import type { Sleep } from './Sleep.js';
 import type { Query, Transport } from './Transport.js';
@@ -25,13 +27,15 @@ export interface FetchTransportOptions {
  * harm (reads, deletes, and creates that carry an Idempotency-Key).
  */
 export class FetchTransport implements Transport {
-  private readonly options: FetchTransportOptions;
+  /** Private at run time too: the options hold the API key, and a logged or serialized client must not show it. */
+  readonly #options: FetchTransportOptions;
   private readonly baseUrl: string;
 
   constructor(options: FetchTransportOptions) {
-    if (options.apiKey !== null && options.apiKey.trim() === '') throw new ConfigurationError('The API key is empty. Create one in the Stablevoy dashboard.');
+    const apiKey = options.apiKey === null ? null : cleanSecret(options.apiKey);
+    if (options.apiKey !== null && apiKey === null) throw new ConfigurationError('The API key is empty or has a space, a line break or another character a key never has. Copy it again from the Stablevoy dashboard.');
     if (!(options.timeoutSeconds > 0 && options.timeoutSeconds <= 600)) throw new ConfigurationError(`timeoutSeconds must be more than 0 and at most 600; got ${String(options.timeoutSeconds)}`);
-    this.options = options;
+    this.#options = { ...options, apiKey };
     this.baseUrl = FetchTransport.checkedBaseUrl(options.baseUrl);
   }
 
@@ -54,28 +58,29 @@ export class FetchTransport implements Transport {
 
   /** The body of the first successful answer, or the error of the last failed attempt. */
   private async send(url: string, init: { method: string; headers?: Record<string, string>; body?: string }, retryable: boolean): Promise<string> {
-    const headers: Record<string, string> = { Accept: 'application/json', ...init.headers, 'User-Agent': this.options.userAgent };
-    if (this.options.apiKey !== null) headers['Authorization'] = `Bearer ${this.options.apiKey}`;
+    const headers: Record<string, string> = { Accept: 'application/json', ...init.headers, 'User-Agent': this.#options.userAgent };
+    if (this.#options.apiKey !== null) headers['Authorization'] = `Bearer ${this.#options.apiKey}`;
     // The API never redirects; following one would carry the key wherever it points.
     const request: RequestInit = { ...init, redirect: 'error', headers };
     for (let attempt = 1; ; attempt++) {
       let response: Response;
-      let text: string;
+      let text: string | null;
       try {
         // The signal also covers reading the body, so a server that sends headers and then stalls is cut off too.
-        response = await this.options.fetch(url, { ...request, signal: AbortSignal.timeout(this.options.timeoutSeconds * 1000) });
-        text = await response.text();
+        response = await this.#options.fetch(url, { ...request, signal: AbortSignal.timeout(this.#options.timeoutSeconds * 1000) });
+        text = await readAnswer(response, MAX_ANSWER_BYTES);
       } catch (error) {
-        const wait = retryable ? this.options.retries.waitBefore(attempt, null) : null;
+        const wait = retryable ? this.#options.retries.waitBefore(attempt, null) : null;
         if (wait === null) throw new TransportError(`Cannot reach the Stablevoy API: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-        await this.options.sleep(wait);
+        await this.#options.sleep(wait);
         continue;
       }
+      if (text === null) throw new UnexpectedResponseError(`The API answered with more than ${MAX_ANSWER_BYTES} bytes`);
       if (response.ok) return text;
-      const apiError = this.options.errors.fromProblem(response.status, text, FetchTransport.retryAfter(response));
-      const wait = retryable && FetchTransport.isRetryable(apiError) ? this.options.retries.waitBefore(attempt, apiError.retryAfterSeconds) : null;
+      const apiError = this.#options.errors.fromProblem(response.status, text, FetchTransport.retryAfter(response));
+      const wait = retryable && FetchTransport.isRetryable(apiError) ? this.#options.retries.waitBefore(attempt, apiError.retryAfterSeconds) : null;
       if (wait === null) throw apiError;
-      await this.options.sleep(wait);
+      await this.#options.sleep(wait);
     }
   }
 

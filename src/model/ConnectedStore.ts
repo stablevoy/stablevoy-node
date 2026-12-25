@@ -2,7 +2,7 @@ import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
 import type { Fields } from './Fields.js';
 import { checkApiKey, checkWebhookSecret } from '../keys/KeyFormat.js';
 
-/** What a redeemed connect code gives the shop: its API key, its webhook signing secret and the store they belong to. */
+/** What a redeemed connect code gives the shop: its API key, its webhook signing secret and the store they belong to. The key and the secret are in plain text: save them, never log this object. */
 export interface ConnectedStore {
   readonly apiKey: string;
   readonly webhookSecret: string;
