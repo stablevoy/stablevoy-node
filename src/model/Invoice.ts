@@ -172,7 +172,7 @@ export interface CreateInvoiceInput {
   readonly amountUsdCents?: number;
   /** In the smallest unit of currency: 4999 is 49.99 EUR, 1500 is 1500 JPY. Goes with currency. */
   readonly amount?: number;
-  /** ISO 4217 code such as 'EUR'. Goes with amount. */
+  /** ISO 4217 code such as 'EUR', or the code of a currency the store added itself, such as 'COINS'. Goes with amount. */
   readonly currency?: string;
   readonly externalReference?: string;
   readonly returnUrl?: string;

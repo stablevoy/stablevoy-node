@@ -3,7 +3,7 @@
 [![CI](https://github.com/stablevoy/stablevoy-node/actions/workflows/ci.yml/badge.svg)](https://github.com/stablevoy/stablevoy-node/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/stablevoy)](https://www.npmjs.com/package/stablevoy)
 
-Node.js and TypeScript client for [Stablevoy](https://stablevoy.com), the non-custodial gateway for USDT and USDC payments. Customers pay on chain and the money goes straight to your own wallet: USDC and USDT on Base, Arbitrum, Optimism, Avalanche, Polygon and BNB Chain, and USDT (TRC20) on Tron with no fee.
+Node.js and TypeScript client for [Stablevoy](https://stablevoy.com), the non-custodial gateway for USDT and USDC payments. Customers pay on chain and the money goes straight to your own wallet: USDC on Base, USDC and USDT on Arbitrum, Optimism, Polygon, BNB Chain and Avalanche, and USDT (TRC20) on Tron with no fee.
 
 The library creates invoices, reads them, and verifies the signed webhooks that tell your shop an order is paid. It has no dependencies and runs on Node 22.12 or newer, Bun, Deno and edge runtimes (Vercel, Cloudflare Workers). Types are included.
 
@@ -70,6 +70,14 @@ created.invoice.pricing; // { currency: 'EUR', amount: 4999, exponent: 2, usdPer
 ```
 
 The buyer pays USDC or USDT for `amountUsdCents`; the rate is kept with the invoice and sent in every webhook. `pricing` is null on an invoice priced in USD. `stablevoy.currencies.list()` gives the supported currencies with their exponent and the market rate (ECB reference rates, checked against Coinbase); `stablevoy.currencies.forStore(storeId)` adds the store's own fixed rates, set in the dashboard, and `effective`, the rate an invoice would use now. With no usable rate the API refuses the invoice with `ApiError.EXCHANGE_RATE_UNAVAILABLE`.
+
+A currency that is not in the list, such as the coins of a game or TZS, is added by the store in the dashboard (Settings, Invoices) with its code, decimals and price in US dollars. After that its code works like any other, in invoices, subscriptions and refunds:
+
+```ts
+await stablevoy.invoices.create({ amount: 500, currency: 'COINS', externalReference: 'order-1044' }); // 500 COINS at 0.01 USD is 5.00 USD
+```
+
+`currencies.forStore(storeId)` returns it with `custom: true` and the `name` the store gave it. A code the store has not added is refused with `ApiError.CURRENCY_NOT_SUPPORTED`.
 
 To check a cart total against the store's invoice range before creating the invoice, convert it the way the API does:
 

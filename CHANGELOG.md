@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- A store can add its own currency in the dashboard (game coins, or a national currency such as TZS), and its code works in `invoices.create`, `subscriptions.create` and `refunds.create`. The code check before a request takes 3 to 10 capital letters and digits, the first a letter; it was exactly three letters. Which codes a store can use is still decided by the API.
+- `Currency` gains `name` and `custom`: the name the store gave its own currency (null for a listed one) and whether the store added it. Both are optional, an answer without them is read as before.
+- README: the networks and tokens in the first paragraph are corrected, USDT is not offered on Base.
+- The bundled OpenAPI snapshot is refreshed with the new fields.
+- Dev dependency updated: typescript-eslint 8.77.0. Not taken: typescript 7 (major). The package itself still has no runtime dependencies.
+
 ## 2.1.0
 
 - `CheckoutTrailStep` gains `reason`, `network` and `connection`: why a payment from the buyer's wallet failed (on `wallet_failed`), the network the buyer was paying on and how the wallet was connected (on `wallet_failed` and `tx_failed`). Each is a string, or null where it does not belong or was not reported. An answer without one of them is refused with `UnexpectedResponseError` naming the field, like every other field.

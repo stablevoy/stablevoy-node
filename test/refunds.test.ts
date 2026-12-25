@@ -45,7 +45,7 @@ describe('refunds.create', () => {
     await expect(client.refunds.create(INVOICE_ID, { amount: '1,5', currency: 'USD' })).rejects.toThrow('plain decimal string');
     await expect(client.refunds.create(INVOICE_ID, { amount: 12.5 as unknown as string, currency: 'USD' })).rejects.toThrow('plain decimal string');
     await expect(client.refunds.create(INVOICE_ID, { amount: '1'.repeat(25), currency: 'USD' })).rejects.toThrow('plain decimal string');
-    await expect(client.refunds.create(INVOICE_ID, { amount: '1', currency: 'usd' })).rejects.toThrow('ISO 4217');
+    await expect(client.refunds.create(INVOICE_ID, { amount: '1', currency: 'usd' })).rejects.toThrow('3 to 10 capital letters');
     await expect(client.refunds.create(INVOICE_ID, { network: '' })).rejects.toThrow('network must be 1 to 64 characters');
     await expect(client.refunds.create(INVOICE_ID, { refundAddress: 'x'.repeat(65) })).rejects.toThrow('refundAddress must be 1 to 64 characters');
     await expect(client.refunds.create(INVOICE_ID, { reason: 'x'.repeat(201) })).rejects.toThrow('reason must be 1 to 200 characters');

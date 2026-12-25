@@ -1,11 +1,11 @@
 import type { Transport } from '../http/Transport.js';
 import { Fields } from '../model/Fields.js';
+import { currencyCode } from './CurrencyCode.js';
 import { parseCreatedRefund, parseInvoiceRefunds, parseRefund, type CreatedRefund, type CreateRefundInput, type InvoiceRefunds, type Refund } from '../model/Refund.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 const DECIMAL = /^(0|[1-9]\d*)(\.\d+)?$/;
-const CURRENCY = /^[A-Z]{3}$/;
 const REASON_MAX = 200;
 const ADDRESS_MAX = 64;
 
@@ -32,10 +32,7 @@ export class Refunds {
       if (typeof input.amount !== 'string' || input.amount.length > 24 || !DECIMAL.test(input.amount)) throw new RangeError('amount must be a plain decimal string such as "12.50", at most 24 characters');
       body['amount'] = input.amount;
     }
-    if (input.currency !== undefined) {
-      if (!CURRENCY.test(input.currency)) throw new RangeError('currency must be an ISO 4217 code such as "USD"');
-      body['currency'] = input.currency;
-    }
+    if (input.currency !== undefined) body['currency'] = currencyCode(input.currency);
     for (const name of ['network', 'token', 'refundAddress'] as const) {
       const value = input[name];
       if (value === undefined) continue;
