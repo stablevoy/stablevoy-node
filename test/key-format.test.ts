@@ -40,4 +40,10 @@ describe('key formats (svk_ / svwhsec_ with a checksum, older sk_ / whsec_)', ()
     expect(checkWebhookSecret('sk_live_abc')).toBe('not_a_key');
     expect(checkApiKey(withChecksum('svwhsec_', random))).toBe('not_a_key');
   });
+
+  it('takes an older value with a character no key has for a mistyped one; spaces around it are dropped by the client', () => {
+    for (const key of ['sk_live_abc def', 'sk_test_abc\ndef', 'sk_live_\u00a0abc']) expect(checkApiKey(key)).toBe('mistyped');
+    expect(checkWebhookSecret('whsec_abc def')).toBe('mistyped');
+    expect(checkWebhookSecret('whsec_abc\n')).toBe('ok');
+  });
 });

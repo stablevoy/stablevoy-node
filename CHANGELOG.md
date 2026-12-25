@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2
+
+- `checkApiKey()` and `checkWebhookSecret()` answer `'mistyped'` for an older key or secret (`sk_live_`, `sk_test_`, `whsec_`) with a space, a line break or a character outside printable ASCII inside. They answered `'ok'`, although the client and the webhook verifier refuse such a value.
+- Dev dependencies unchanged. Not taken: typescript 7 (major). The package itself still has no runtime dependencies.
+
 ## 2.2.1
 
 Security fixes. Updating is recommended for every shop; no code has to change.
