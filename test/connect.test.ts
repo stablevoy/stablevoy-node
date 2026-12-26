@@ -78,8 +78,10 @@ describe('one-click connect', () => {
 
   it('redeems an app connect code for one key per approved store, never retried', async () => {
     const answer = example('POST', '/v1/connect/app-exchange', 200);
-    const { connect: client, http } = connect(json(200, { stores: [{ id: 's1', name: 'Main', apiKey: 'sk_live_a' }, { id: 's2', name: 'Second', apiKey: 'sk_live_b' }] }));
+    const { connect: client, http } = connect(json(200, { ...answer, access: 'read', stores: [{ id: 's1', name: 'Main', apiKey: 'sk_live_a' }, { id: 's2', name: 'Second', apiKey: 'sk_live_b' }] }));
     expect(await client.exchangeApp({ code: 'code-1', codeVerifier: 'verifier-1' })).toEqual({
+      loginAddress: answer['loginAddress'],
+      access: 'read',
       stores: [
         { storeId: 's1', storeName: 'Main', apiKey: 'sk_live_a' },
         { storeId: 's2', storeName: 'Second', apiKey: 'sk_live_b' },

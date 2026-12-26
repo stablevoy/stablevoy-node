@@ -1,6 +1,5 @@
 import { SummaryPeriod, type InvoiceSummaryInput } from '../model/InvoiceSummary.js';
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+import { isUtcDay } from '../time/isUtcDay.js';
 
 /**
  * The query of a range of UTC days, as invoices.summary() and stores.checkoutFunnel() take it: a period, or both days.
@@ -14,7 +13,7 @@ export function summaryRangeQuery(input: InvoiceSummaryInput): Record<string, st
   if (hasDays) {
     for (const name of ['createdFrom', 'createdTo'] as const) {
       const day = given[name];
-      if (typeof day !== 'string' || !DAY.test(day)) throw new RangeError(`${name} must be a date as YYYY-MM-DD`);
+      if (typeof day !== 'string' || !isUtcDay(day)) throw new RangeError(`${name} must be a date as YYYY-MM-DD`);
       query[name] = day;
     }
   } else {

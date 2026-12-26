@@ -144,7 +144,7 @@ describe('retries', () => {
   });
 
   it('names the field of an answer it cannot read', async () => {
-    await expect(testClient([json(200, { minInvoiceUsdCents: 500, maxInvoiceUsdCents: '1000' })]).client.platform.limits()).rejects.toThrow('limits.maxInvoiceUsdCents is not an integer');
+    await expect(testClient([json(200, { minInvoiceUsdCents: 500, maxInvoiceUsdCents: '1000' })]).client.platform.limits()).rejects.toThrow('limits.maxInvoiceUsdCents is not a whole number, 0 or more');
   });
 
   it('refuses retry settings that make no sense', () => {

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0
+
+Security fixes and new refund fields. Updating is recommended for every shop.
+
+- Read this if your webhook handler adds a balance or sends a key: one invoice can send several events with a paid status (`invoice.paid`, then `invoice.overpaid` when the buyer sends more, and `invoice.payment_flagged`), each with its own `event.id`. Give the goods once per `event.invoice.id`, not once per event. The README example and the comment of `WebhookEvent` say so and show how.
+- `CheckoutLink` reports a Tron network as mismatched when its address is not the payout wallet itself, and throws `PayoutMismatchError` when no other network is left. On Tron the buyer pays that wallet directly, so another address there is never right.
+- The client works on Cloudflare Workers: every call failed there. A redirect of the API, which it never sends, is now an `ApiError` with the code `http_302` instead of a `TransportError`, and is not retried.
+- An export without its header row is refused with `UnexpectedResponseError` instead of being returned as an empty file.
+- Answers and events are read by one strict rule, the same in the Node, PHP and Python SDKs: counts and amounts are whole and not negative, a date has seconds and a time zone and is a day that exists, and a signature in the webhook header is exactly 64 hex characters.
+- An answer over 16 MiB is refused. Exports keep their limit of 256 MiB.
+- `createdFrom` and `createdTo` with a day that does not exist, such as 2026-02-31, are refused before a request.
+- `Refund` gains `paidFrom`, `linkReplacement` and `sent` with the types `RefundLinkReplacement` and `RefundSending`. They are absent only in a webhook event recorded before the API sent them.
+- `ConnectedApp` gains `loginAddress` and `access`.
+- Releases are built in a job without publishing rights; the job that publishes installs nothing.
+- Dev dependencies unchanged. The package itself still has no runtime dependencies.
+
 ## 2.2.2
 
 - `checkApiKey()` and `checkWebhookSecret()` answer `'mistyped'` for an older key or secret (`sk_live_`, `sk_test_`, `whsec_`) with a space, a line break or a character outside printable ASCII inside. They answered `'ok'`, although the client and the webhook verifier refuse such a value.

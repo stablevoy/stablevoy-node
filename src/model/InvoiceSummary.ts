@@ -52,9 +52,9 @@ export function parseInvoiceSummary(f: Fields): InvoiceSummary {
     invoiceCount: invoices.int('count'),
     invoicesByStatus: Object.fromEntries(Object.keys(byStatus.raw()).map((status) => [status, byStatus.int(status)])),
     invoicedUsdCents: f.int('invoicedUsdCents'),
-    receivedUsdMicros: f.string('receivedUsdMicros'),
-    byNetwork: f.objects('byNetwork', (n) => ({ network: n.string('network'), token: n.string('token'), payments: n.int('payments'), receivedUsdMicros: n.string('receivedUsdMicros') })),
-    shortfallUsdMicros: f.string('shortfallUsdMicros'),
+    receivedUsdMicros: f.amount('receivedUsdMicros'),
+    byNetwork: f.objects('byNetwork', (n) => ({ network: n.string('network'), token: n.string('token'), payments: n.int('payments'), receivedUsdMicros: n.amount('receivedUsdMicros') })),
+    shortfallUsdMicros: f.amount('shortfallUsdMicros'),
     shortfallInvoiceCount: f.int('shortfallInvoiceCount'),
   };
 }

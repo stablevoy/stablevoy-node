@@ -21,7 +21,9 @@ import { parseSubscriptionInvoiceFailure, type SubscriptionInvoiceFailure } from
  * found an API key of the store in public code and it was revoked; webhook_secret.leaked: the same for the webhook signing
  * secret, which the merchant rotates in the dashboard; `invoice` is null for both. refund.* (RefundEventType): `refund` is the
  * refund and `invoice` is null; read the invoice with invoices.get(refund.invoiceId) when you need it.
- * Deliveries can repeat: use `id` to process each event once.
+ * One invoice can send several events with a paid status (invoice.paid, then invoice.overpaid when the buyer sends more, and
+ * invoice.payment_flagged), each with its own id, and they can arrive out of order. The id only recognises a repeated delivery:
+ * give the goods once per invoice.id, saved in the same transaction as the credit, and compare amountUsdCents with the order.
  */
 export interface WebhookEvent {
   readonly id: string;

@@ -102,13 +102,15 @@ import { CheckoutLink, SubscriptionInterval } from 'stablevoy';
 
 const created = await stablevoy.subscriptions.create(
   { amountUsdCents: 1999, interval: SubscriptionInterval.MONTH, externalReference: 'customer-77-gold' },
-  { idempotencyKey: 'customer-77-gold' },
+  { idempotencyKey: `subscription-order-${orderId}` },
 );
 if (created.invoice !== null) {
   // A subscription that starts now carries its first invoice, which gets no subscription.invoice_created event.
   const link = new CheckoutLink().for(created.invoice, anchor);
 }
 ```
+
+Take the idempotency key from the order that started this subscription, not from the customer: a key used before returns the subscription it made, also a cancelled one, so a customer who comes back would get no new one.
 
 Also `intervalCount` (every 2 weeks), `startsAt` (a later start, up to a year ahead; the first invoice then comes with the event), `endsAfter` (a number of periods) or `endsAt`, `paymentWindowMinutes` (how long each period invoice stays payable, shorter than one period) and `returnUrl`. Read one with `stablevoy.subscriptions.get(id)`, which adds its last 24 `periods` with their invoices, or walk them with `stablevoy.subscriptions.all({ status, externalReference, createdFrom })`.
 
@@ -199,7 +201,7 @@ console.log(refund.status === RefundStatus.AWAITING_ADDRESS, refundUrl);
 
 With no input the whole confirmed amount is refunded. `amount` and `currency` go together; `network`, `token` and `refundAddress` pick the payment and the wallet when you know them.
 
-`refunds.list(invoiceId)` gives the refunds of an invoice and, per network and token, what is still left to refund. `refunds.get(id)` reads one, `refunds.cancel(id)` withdraws one whose transfer was not seen yet, so the amount can be refunded again, and `refunds.newLink(id)` makes a new buyer link when the old one was lost. An invoice also carries `refundedAmount` and `fullyRefunded`.
+`refunds.list(invoiceId)` gives the refunds of an invoice and, per network and token, what is still left to refund. `refunds.get(id)` reads one, `refunds.cancel(id)` withdraws one whose transfer was not seen yet, so the amount can be refunded again, and `refunds.newLink(id)` makes a new buyer link when the old one was lost. A refund also tells which wallets paid the invoice (`paidFrom`: compare them with `refundAddress` before you send), when the buyer link was last replaced and by which key (`linkReplacement`), and the last transaction sent from the dashboard (`sent`, which may still fail; `transfer` is the one that counts). An invoice also carries `refundedAmount` and `fullyRefunded`.
 
 The webhooks `refund.address_provided`, `refund.completed` and `refund.cancelled` carry the refund in `event.refund`; `event.invoice` is null for them, read it with `invoices.get(event.refund.invoiceId)` when you need it. `isRefundEvent(event.type)` tells them apart.
 
@@ -331,7 +333,9 @@ app.post('/stablevoy/webhook', express.raw({ type: 'application/json' }), async 
   try {
     const event = await verifier.verify(req.body, req.get('X-Stablevoy-Signature'));
     if (event.invoice !== null && isPaidStatus(event.invoice.status)) {
-      // Mark the order event.invoice.externalReference as paid. Use event.id to handle each event once.
+      const { id, amountUsdCents } = event.invoice;
+      // In one transaction: UPDATE orders SET status = 'paid' WHERE invoice_id = ? AND amount_usd_cents = ? AND status = 'waiting'
+      // with id and amountUsdCents. One row changed: give the goods. None: it was done before, or the amount differs; log it.
     }
     res.sendStatus(200);
   } catch (error) {
@@ -340,6 +344,8 @@ app.post('/stablevoy/webhook', express.raw({ type: 'application/json' }), async 
   }
 });
 ```
+
+Give the goods once per invoice, not once per event. One invoice can send several events with a paid status, each with its own `event.id`: a buyer who sends more after `invoice.paid` causes `invoice.overpaid`, and `invoice.payment_flagged` reports a transfer to an invoice that keeps its paid status. They can also arrive out of order. `event.id` only recognises a repeated delivery. Save the `id` and `amountUsdCents` of the invoice with the order when you create it and compare both here; never find the order by `externalReference` alone, which is free text and not unique. `isPaidStatus` is also true for `paid_late`, when the money came after the invoice had ended: decide yourself whether to deliver or refund.
 
 Next.js route handler:
 
@@ -382,7 +388,7 @@ if (checkApiKey(input) === 'mistyped') console.log('A character is wrong or miss
 
 Every error extends `StablevoyError`. API errors are `ApiError` with the HTTP `status`, a stable `code`, a readable `detail` and a link to the [error catalog](https://stablevoy.com/docs/api/errors/); the ones you may want to handle on their own are `AuthenticationError`, `ValidationError` (with `issues`), `NotFoundError`, `RateLimitedError` and `MaintenanceError`. `TransportError` means no answer at all.
 
-Reads, and creates that carry an idempotency key, are retried on rate limits, maintenance, gateway errors while the API restarts (502, 504, 520 to 524) and failed connections, at most twice and only for waits of up to 10 seconds. Anything longer reaches you with `retryAfterSeconds`, so a request never hangs. An answer over 256 MiB is refused with `UnexpectedResponseError`.
+Reads, and creates that carry an idempotency key, are retried on rate limits, maintenance, gateway errors while the API restarts (502, 504, 520 to 524) and failed connections, at most twice and only for waits of up to 10 seconds. Anything longer reaches you with `retryAfterSeconds`, so a request never hangs. An answer over 16 MiB, or an export over 256 MiB, is refused with `UnexpectedResponseError`.
 
 ```ts
 import { RetryPolicy, Stablevoy } from 'stablevoy';

@@ -1,6 +1,6 @@
+import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
 import type { Transport } from '../http/Transport.js';
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+import { isUtcDay } from '../time/isUtcDay.js';
 
 /** A period of whole UTC days, both included. The API refuses more than 366 days. */
 export interface ExportPeriod {
@@ -23,7 +23,7 @@ export class Exports {
 
   /** Payments confirmed and refunds completed in the period, one row each, with fees and transaction hashes. */
   async transactions(period: ExportPeriod): Promise<string> {
-    return this.transport.getText('/v1/exports/transactions.csv', Exports.period(period));
+    return this.file('/v1/exports/transactions.csv', Exports.period(period));
   }
 
   /** Invoices created in the period, one row each. */
@@ -35,13 +35,20 @@ export class Exports {
       if (typeof value !== 'string' || !/^[a-z_]{1,32}$/.test(value)) throw new RangeError(`${name} must be a value such as "paid"`);
       query[name] = value;
     }
-    return this.transport.getText('/v1/exports/invoices.csv', query);
+    return this.file('/v1/exports/invoices.csv', query);
+  }
+
+  /** A file always has its header row, so an empty one is a broken answer, never a period without payments. */
+  private async file(path: string, query: Record<string, string>): Promise<string> {
+    const csv = await this.transport.getText(path, query);
+    if (csv === '') throw new UnexpectedResponseError('The API answered with an empty file, without even its header row');
+    return csv;
   }
 
   private static period(period: ExportPeriod): Record<string, string> {
     for (const name of ['createdFrom', 'createdTo'] as const) {
       const value = period[name];
-      if (typeof value !== 'string' || !DAY.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) throw new RangeError(`${name} must be a UTC day, YYYY-MM-DD`);
+      if (typeof value !== 'string' || !isUtcDay(value)) throw new RangeError(`${name} must be a UTC day, YYYY-MM-DD`);
     }
     return { createdFrom: period.createdFrom, createdTo: period.createdTo };
   }

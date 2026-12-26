@@ -36,7 +36,7 @@ export function parseUnmatchedTransfer(f: Fields): UnmatchedTransfer {
     fromAddress: f.string('fromAddress'),
     txHash: f.string('txHash'),
     tokenSymbol: f.string('tokenSymbol'),
-    amountUsdMicros: f.string('amountUsdMicros'),
+    amountUsdMicros: f.amount('amountUsdMicros'),
     detectedAt: f.date('detectedAt'),
     explorerTxUrl: f.string('explorerTxUrl'),
     sharedWithStores: f.int('sharedWithStores'),

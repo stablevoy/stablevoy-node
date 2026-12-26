@@ -58,6 +58,21 @@ describe('CheckoutLink', () => {
     expect(() => new CheckoutLink().for(all, new PayoutAnchor({ evm: EVM }))).toThrow(`base: ${other}`);
   });
 
+  it('leaves out a Tron network whose address is not the confirmed wallet, whatever payout wallet the answer names', async () => {
+    const anchor = new PayoutAnchor({ evm: EVM, tron: TRON });
+    const invoice = await created(EVM, TRON);
+    expect(new CheckoutLink().for(invoice, anchor).mismatchedNetworks).toEqual([]);
+    const [base, tron] = invoice.invoice.depositAddresses;
+    if (base === undefined || tron === undefined) throw new Error('fixture');
+    const stranger = 'TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf';
+    const paying = (...depositAddresses: (typeof base)[]): CreatedInvoice => ({ ...invoice, invoice: { ...invoice.invoice, depositAddresses } });
+    for (const payoutAddress of [TRON, EVM]) {
+      expect(new CheckoutLink().for(paying(base, { ...tron, address: stranger, payoutAddress }), anchor).mismatchedNetworks).toEqual(['tron']);
+      expect(() => new CheckoutLink().for(paying({ ...tron, address: stranger, payoutAddress }), anchor)).toThrow(`the invoice pays to tron: ${stranger}`);
+    }
+    expect(new CheckoutLink().for(paying(base, { ...tron, address: base.address }), anchor).mismatchedNetworks).toEqual(['tron']);
+  });
+
   it('refuses a payment link of another site', async () => {
     const invoice = await created(EVM, null, 'https://evil.example/pay/?i=x');
     expect(() => new CheckoutLink().for(invoice, new PayoutAnchor({ evm: EVM }))).toThrow(UnexpectedResponseError);

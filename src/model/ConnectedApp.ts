@@ -11,6 +11,10 @@ export interface ConnectedAppStore {
 
 /** What a redeemed app connect code gives: one API key per approved store, in the order they were approved. */
 export interface ConnectedApp {
+  /** The wallet the merchant signs in with: show it, so the person sees which account the app works for. */
+  readonly loginAddress: string;
+  /** What the keys may do: 'full', or 'read' for keys that change nothing (a change is refused with api_key_read_only). */
+  readonly access: string;
   readonly stores: readonly ConnectedAppStore[];
 }
 
@@ -21,5 +25,5 @@ export function parseConnectedApp(f: Fields): ConnectedApp {
     return { storeId: s.string('id'), storeName: s.string('name'), apiKey };
   });
   if (stores.length === 0) throw new UnexpectedResponseError(`${f.pathOf('stores')} is empty`);
-  return { stores };
+  return { loginAddress: f.string('loginAddress'), access: f.string('access'), stores };
 }

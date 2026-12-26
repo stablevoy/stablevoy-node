@@ -105,7 +105,7 @@ function parseInvoiceBase(f: Fields): Omit<Invoice, LateInvoiceField> {
       network: p.string('network'),
       amountDueUsdCents: p.int('amountDueUsdCents'),
       token: p.string('token'),
-      amount: p.string('amount'),
+      amount: p.amount('amount'),
       txHash: p.string('txHash'),
       status: p.string('status'),
       screeningStatus: p.string('screeningStatus'),

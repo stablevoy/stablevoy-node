@@ -1,4 +1,11 @@
 import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
+import { isUtcDay } from '../time/isUtcDay.js';
+
+/** An ISO 8601 moment with seconds and a zone, the only form the API sends. Date alone reads much more, some of it in local time. */
+const MOMENT = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+
+/** Counts and amounts only: the API sends no negative number, and one above 2^53 - 1 cannot be read exactly. */
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 
 /**
  * Strict reads from a decoded JSON object. A missing field or one of the wrong type is an error naming the field,
@@ -33,16 +40,24 @@ export class Fields {
     return value;
   }
 
+  /** A whole number, 0 or more. */
   int(key: string): number {
     const value = this.value(key);
-    if (!Number.isSafeInteger(value)) throw this.wrong(key, 'an integer');
-    return value as number;
+    if (!isCount(value)) throw this.wrong(key, 'a whole number, 0 or more');
+    return value;
   }
 
   nullableInt(key: string): number | null {
     const value = this.value(key);
-    if (value !== null && !Number.isSafeInteger(value)) throw this.wrong(key, 'an integer or null');
-    return value as number | null;
+    if (value !== null && !isCount(value)) throw this.wrong(key, 'a whole number, 0 or more, or null');
+    return value;
+  }
+
+  /** An amount in the smallest unit of a token, sent as text because it can be larger than a number holds. */
+  amount(key: string): string {
+    const value = this.string(key);
+    if (!/^[0-9]+$/.test(value)) throw this.wrong(key, 'an amount in digits');
+    return value;
   }
 
   bool(key: string): boolean {
@@ -102,9 +117,9 @@ export class Fields {
   }
 
   private parseDate(key: string, value: string): Date {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) throw this.wrong(key, 'an ISO 8601 date');
-    return date;
+    const day = MOMENT.exec(value)?.[1];
+    if (day === undefined || !isUtcDay(day)) throw this.wrong(key, 'an ISO 8601 date with a time zone');
+    return new Date(value);
   }
 
   private wrong(key: string, expected: string): UnexpectedResponseError {

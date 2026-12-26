@@ -40,9 +40,20 @@ describe('Stablevoy client', () => {
   });
 
   it('never follows a redirect with the key', async () => {
-    const http = new FakeFetch(json(200, limits));
-    await Stablevoy.create({ apiKey: 'sk_test_key', fetch: http.fetch }).platform.limits();
-    expect(http.last().redirect).toBe('error');
+    const http = new FakeFetch(new Response(null, { status: 302, headers: { Location: 'https://evil.example/steal' } }));
+    await expect(Stablevoy.create({ apiKey: 'sk_test_key', fetch: http.fetch }).platform.limits()).rejects.toMatchObject({ status: 302, code: 'http_302' });
+    expect(http.last().redirect).toBe('manual');
+    expect(http.requests).toHaveLength(1);
+  });
+
+  it('calls fetch on its own, as Cloudflare Workers need it', async () => {
+    const receivers: unknown[] = [];
+    const answer = function (this: unknown): Promise<Response> {
+      receivers.push(this);
+      return Promise.resolve(json(200, limits));
+    };
+    await Stablevoy.create({ apiKey: 'sk_test_key', fetch: answer }).platform.limits();
+    expect(receivers).toEqual([undefined]);
   });
 
   it('gives every attempt a timeout, 30 seconds by default', async () => {

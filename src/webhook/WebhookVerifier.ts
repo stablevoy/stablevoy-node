@@ -11,10 +11,12 @@ export interface WebhookVerifierOptions {
 }
 
 const encoder = new TextEncoder();
+/** The two parts of the header that count, each whole: a part of another form is passed over, as a future version may add one. */
+const TIMESTAMP_PART = /^[ \t]*t=([0-9]{1,12})[ \t]*$/;
+const SIGNATURE_PART = /^[ \t]*v1=([0-9a-f]{64})[ \t]*$/;
 
-/** Compares two strings without leaking where they differ through timing. */
+/** Compares two signatures, both 64 characters long, without leaking where they differ through timing. */
 function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
@@ -76,14 +78,16 @@ export class WebhookVerifier {
       throw new SignatureError('The webhook body is not UTF-8 text', { cause: error });
     }
   }
+
   private static parse(header: string): { timestamp: number; signatures: string[] } {
     if (header.trim() === '') throw new SignatureError('The X-Stablevoy-Signature header is missing');
     let timestamp: number | null = null;
     const signatures: string[] = [];
     for (const part of header.split(',')) {
-      const [key = '', value = ''] = part.trim().split('=', 2);
-      if (key === 't' && /^\d{1,12}$/.test(value)) timestamp = Number(value);
-      else if (key === 'v1' && value !== '') signatures.push(value);
+      const time = TIMESTAMP_PART.exec(part)?.[1];
+      const signature = SIGNATURE_PART.exec(part)?.[1];
+      if (time !== undefined) timestamp = Number(time);
+      if (signature !== undefined) signatures.push(signature);
     }
     if (timestamp === null || signatures.length === 0) throw new SignatureError('The X-Stablevoy-Signature header is malformed');
     return { timestamp, signatures };

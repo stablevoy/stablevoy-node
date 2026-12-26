@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { UnexpectedResponseError } from '../src/errors/UnexpectedResponseError.js';
-import { MAX_ANSWER_BYTES, readAnswer } from '../src/http/readAnswer.js';
+import { MAX_FILE_BYTES, MAX_JSON_BYTES, readAnswer } from '../src/http/readAnswer.js';
 import { testClient } from './support/client.js';
 
 const streamed = (...pieces: Uint8Array<ArrayBuffer>[]): ReadableStream<Uint8Array<ArrayBuffer>> =>
@@ -30,10 +30,17 @@ describe('the size of an answer', () => {
   });
 
   it.each([200, 503])('refuses a larger answer with HTTP %i and does not ask again', async (status) => {
-    const { client, http } = testClient([new Response(streamed(new Uint8Array(MAX_ANSWER_BYTES + 1)), { status })]);
+    const { client, http } = testClient([new Response(streamed(new Uint8Array(MAX_JSON_BYTES + 1)), { status })]);
     const error: unknown = await client.platform.limits().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(UnexpectedResponseError);
-    expect((error as Error).message).toBe('The API answered with more than 268435456 bytes');
+    expect((error as Error).message).toBe('The API answered with more than 16777216 bytes');
     expect(http.requests).toHaveLength(1);
+  });
+
+  it('reads a file larger than a JSON answer may be, up to its own limit', async () => {
+    const period = { createdFrom: '2026-11-01', createdTo: '2026-11-30' };
+    const row = new Uint8Array(MAX_JSON_BYTES + 1).fill(97);
+    expect(await testClient([new Response(streamed(row))]).client.exports.transactions(period)).toHaveLength(MAX_JSON_BYTES + 1);
+    await expect(testClient([new Response(streamed(new Uint8Array(MAX_FILE_BYTES + 1)))]).client.exports.transactions(period)).rejects.toThrow('more than 268435456 bytes');
   });
 });

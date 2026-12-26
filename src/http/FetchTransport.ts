@@ -4,7 +4,7 @@ import { TransportError } from '../errors/TransportError.js';
 import { UnexpectedResponseError } from '../errors/UnexpectedResponseError.js';
 import { cleanSecret } from '../keys/cleanSecret.js';
 import type { ErrorFactory } from './ErrorFactory.js';
-import { MAX_ANSWER_BYTES, readAnswer } from './readAnswer.js';
+import { MAX_FILE_BYTES, MAX_JSON_BYTES, readAnswer } from './readAnswer.js';
 import type { RetryPolicy } from './RetryPolicy.js';
 import type { Sleep } from './Sleep.js';
 import type { Query, Transport } from './Transport.js';
@@ -40,42 +40,46 @@ export class FetchTransport implements Transport {
   }
 
   get(path: string, query: Query = {}): Promise<unknown> {
-    return this.send(this.url(path, query), { method: 'GET' }, true).then((text) => FetchTransport.decode(text));
+    return this.send(this.url(path, query), { method: 'GET' }, true, MAX_JSON_BYTES).then((text) => FetchTransport.decode(text));
   }
 
   getText(path: string, query: Query = {}): Promise<string> {
-    return this.send(this.url(path, query), { method: 'GET', headers: { Accept: 'text/csv' } }, true);
+    return this.send(this.url(path, query), { method: 'GET', headers: { Accept: 'text/csv' } }, true, MAX_FILE_BYTES);
   }
+
   async delete(path: string): Promise<void> {
-    await this.send(`${this.baseUrl}${path}`, { method: 'DELETE' }, true);
+    await this.send(`${this.baseUrl}${path}`, { method: 'DELETE' }, true, MAX_JSON_BYTES);
   }
 
   post(path: string, body: unknown, idempotencyKey?: string): Promise<unknown> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (idempotencyKey !== undefined) headers['Idempotency-Key'] = idempotencyKey;
-    return this.send(`${this.baseUrl}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }, idempotencyKey !== undefined).then((text) => FetchTransport.decode(text));
+    return this.send(`${this.baseUrl}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }, idempotencyKey !== undefined, MAX_JSON_BYTES).then((text) => FetchTransport.decode(text));
   }
 
   /** The body of the first successful answer, or the error of the last failed attempt. */
-  private async send(url: string, init: { method: string; headers?: Record<string, string>; body?: string }, retryable: boolean): Promise<string> {
+  private async send(url: string, init: { method: string; headers?: Record<string, string>; body?: string }, retryable: boolean, maxBytes: number): Promise<string> {
     const headers: Record<string, string> = { Accept: 'application/json', ...init.headers, 'User-Agent': this.#options.userAgent };
     if (this.#options.apiKey !== null) headers['Authorization'] = `Bearer ${this.#options.apiKey}`;
-    // The API never redirects; following one would carry the key wherever it points.
-    const request: RequestInit = { ...init, redirect: 'error', headers };
+    // The API never redirects; following one would carry the key wherever it points. 'manual' gives the 3xx back, which is an
+    // error like any other status but 2xx. Cloudflare Workers refuse the stricter 'error'.
+    const request: RequestInit = { ...init, redirect: 'manual', headers };
+    // Called on its own, not as a method of the options: Cloudflare Workers refuse their fetch with any other `this`.
+    const { fetch } = this.#options;
     for (let attempt = 1; ; attempt++) {
       let response: Response;
       let text: string | null;
       try {
         // The signal also covers reading the body, so a server that sends headers and then stalls is cut off too.
-        response = await this.#options.fetch(url, { ...request, signal: AbortSignal.timeout(this.#options.timeoutSeconds * 1000) });
-        text = await readAnswer(response, MAX_ANSWER_BYTES);
+        response = await fetch(url, { ...request, signal: AbortSignal.timeout(this.#options.timeoutSeconds * 1000) });
+        text = await readAnswer(response, maxBytes);
       } catch (error) {
         const wait = retryable ? this.#options.retries.waitBefore(attempt, null) : null;
         if (wait === null) throw new TransportError(`Cannot reach the Stablevoy API: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
         await this.#options.sleep(wait);
         continue;
       }
-      if (text === null) throw new UnexpectedResponseError(`The API answered with more than ${MAX_ANSWER_BYTES} bytes`);
+      if (text === null) throw new UnexpectedResponseError(`The API answered with more than ${maxBytes} bytes`);
       if (response.ok) return text;
       const apiError = this.#options.errors.fromProblem(response.status, text, FetchTransport.retryAfter(response));
       const wait = retryable && FetchTransport.isRetryable(apiError) ? this.#options.retries.waitBefore(attempt, apiError.retryAfterSeconds) : null;

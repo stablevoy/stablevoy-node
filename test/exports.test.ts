@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../src/errors/ApiError.js';
+import { UnexpectedResponseError } from '../src/errors/UnexpectedResponseError.js';
 import { json, problem } from './support/FakeFetch.js';
 import { testClient } from './support/client.js';
 
@@ -26,8 +27,16 @@ describe('exports', () => {
     const { client, http } = testClient([]);
     await expect(client.exports.transactions({ createdFrom: '2026-11-1', createdTo: '2026-11-30' })).rejects.toThrow('createdFrom must be a UTC day');
     await expect(client.exports.transactions({ createdFrom: '2026-11-01', createdTo: '2026-13-45' })).rejects.toThrow('createdTo must be a UTC day');
+    await expect(client.exports.transactions({ createdFrom: '2026-02-30', createdTo: '2026-03-01' })).rejects.toThrow('createdFrom must be a UTC day');
     await expect(client.exports.invoices({ createdFrom: '2026-11-01', createdTo: '2026-11-30', status: 'Paid; drop' })).rejects.toThrow('status must be a value');
     expect(http.requests).toHaveLength(0);
+  });
+
+  it.each(['', '\ufeff'])('refuses the empty file %j, which lacks even the header row', async (text) => {
+    const { client } = testClient([new Response(text), new Response(text)]);
+    const period = { createdFrom: '2026-11-01', createdTo: '2026-11-30' };
+    await expect(client.exports.transactions(period)).rejects.toThrow(UnexpectedResponseError);
+    await expect(client.exports.invoices(period)).rejects.toThrow('empty file');
   });
 
   it('passes the API refusal of a too long period through', async () => {

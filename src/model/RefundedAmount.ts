@@ -10,5 +10,5 @@ export interface RefundedAmount {
 }
 
 export function parseRefundedAmount(f: Fields): RefundedAmount {
-  return { network: f.string('network'), token: f.string('token'), amount: f.string('amount') };
+  return { network: f.string('network'), token: f.string('token'), amount: f.amount('amount') };
 }

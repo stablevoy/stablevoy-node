@@ -12,9 +12,9 @@ import {
 } from '../model/Subscription.js';
 import { SubscriptionInterval } from '../model/SubscriptionInterval.js';
 import { priceBody } from './PriceBody.js';
+import { isUtcDay } from '../time/isUtcDay.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 const INTERVALS: readonly string[] = Object.values(SubscriptionInterval);
 
@@ -83,7 +83,7 @@ export class Subscriptions {
   async list(options: ListSubscriptionsOptions = {}): Promise<SubscriptionPage> {
     const limit = options.limit ?? 50;
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('limit must be a whole number from 1 to 100');
-    if (options.createdFrom !== undefined && !DAY.test(options.createdFrom)) throw new RangeError('createdFrom must be a date as YYYY-MM-DD');
+    if (options.createdFrom !== undefined && !isUtcDay(options.createdFrom)) throw new RangeError('createdFrom must be a date as YYYY-MM-DD');
     if (options.externalReference !== undefined && (options.externalReference === '' || options.externalReference.length > 200)) {
       throw new RangeError('externalReference must be 1 to 200 characters');
     }

@@ -16,6 +16,20 @@ export interface RefundTransfer {
   readonly explorerUrl: string;
 }
 
+/** The last transaction sent for a refund from the dashboard. It may still fail: the refund is paid only once `transfer` is set. */
+export interface RefundSending {
+  readonly txHash: string;
+  readonly at: Date;
+  readonly explorerUrl: string;
+}
+
+/** The last time the buyer link of a refund was replaced by a new one. */
+export interface RefundLinkReplacement {
+  readonly at: Date;
+  /** The API key that asked for the new link; null when it was done in the dashboard. */
+  readonly apiKeyName: string | null;
+}
+
 /** The last address the buyer gave was on a sanctions list; the refund still waits for another one. */
 export interface RefundAddressRefusal {
   readonly code: string;
@@ -53,12 +67,29 @@ export interface Refund {
   readonly transferSeenAt: Date | null;
   readonly completedAt: Date | null;
   readonly cancelledAt: Date | null;
+  /**
+   * The wallets that paid the invoice on this network in this token. Compare refundAddress with them before the refund is
+   * sent: another wallet is possible, but ask the buyer. Absent, like the two below, only in a webhook event recorded before
+   * the API sent it.
+   */
+  readonly paidFrom?: readonly string[];
+  readonly linkReplacement?: RefundLinkReplacement | null;
+  readonly sent?: RefundSending | null;
+}
+
+function parseLinkReplacement(f: Fields | null): RefundLinkReplacement | null {
+  return f === null ? null : { at: f.date('at'), apiKeyName: f.nullableString('apiKeyName') };
+}
+
+function parseSending(f: Fields | null): RefundSending | null {
+  return f === null ? null : { txHash: f.string('txHash'), at: f.date('at'), explorerUrl: f.string('explorerUrl') };
 }
 
 export function parseRefund(f: Fields): Refund {
   const token = f.object('token');
   const refusal = f.nullableObject('addressRefusal');
   const transfer = f.nullableObject('transfer');
+  const carried = (key: 'paidFrom' | 'linkReplacement' | 'sent'): boolean => Object.hasOwn(f.raw(), key);
   return {
     id: f.string('id'),
     invoiceId: f.string('invoiceId'),
@@ -66,7 +97,7 @@ export function parseRefund(f: Fields): Refund {
     status: f.string('status'),
     network: f.string('network'),
     token: { symbol: token.string('symbol'), address: token.string('address'), decimals: token.int('decimals') },
-    amount: f.string('amount'),
+    amount: f.amount('amount'),
     refundAddress: f.nullableString('refundAddress'),
     addressSource: f.nullableString('addressSource'),
     addressRefusal: refusal === null ? null : { code: refusal.string('code'), at: refusal.date('at') },
@@ -79,6 +110,9 @@ export function parseRefund(f: Fields): Refund {
     transferSeenAt: f.nullableDate('transferSeenAt'),
     completedAt: f.nullableDate('completedAt'),
     cancelledAt: f.nullableDate('cancelledAt'),
+    ...(carried('paidFrom') ? { paidFrom: f.strings('paidFrom') } : {}),
+    ...(carried('linkReplacement') ? { linkReplacement: parseLinkReplacement(f.nullableObject('linkReplacement')) } : {}),
+    ...(carried('sent') ? { sent: parseSending(f.nullableObject('sent')) } : {}),
   };
 }
 
@@ -120,8 +154,8 @@ export function parseInvoiceRefunds(f: Fields): InvoiceRefunds {
       network: r.string('network'),
       token: r.string('token'),
       tokenDecimals: r.int('tokenDecimals'),
-      confirmed: r.string('confirmed'),
-      remaining: r.string('remaining'),
+      confirmed: r.amount('confirmed'),
+      remaining: r.amount('remaining'),
     })),
   };
 }

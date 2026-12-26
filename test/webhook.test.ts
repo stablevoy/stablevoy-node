@@ -1,18 +1,11 @@
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { SignatureError } from '../src/errors/SignatureError.js';
 import { WebhookVerifier } from '../src/webhook/WebhookVerifier.js';
 import { example } from './support/openApi.js';
+import { vectors } from './support/vectors.js';
 
-interface Vectors {
-  readonly secret: string;
-  readonly cases: readonly { readonly name: string; readonly timestamp: number; readonly body: string; readonly header: string }[];
-}
-
-/** Signed by the API's own TypeScript signer (the same vectors the PHP SDK checks). */
-const vectors = JSON.parse(readFileSync(new URL('./fixtures/webhook-vectors.json', import.meta.url), 'utf8')) as Vectors;
 const [paid, test] = vectors.cases;
 if (paid === undefined || test === undefined) throw new Error('fixture');
 const at = (now: number) => ({ now: () => now });
@@ -88,9 +81,18 @@ describe('WebhookVerifier', () => {
     expect((await new WebhookVerifier(vectors.secret, 300, at(paid.timestamp)).verify(paid.body, header)).type).toBe('invoice.paid');
   });
 
-  it('refuses a signature of another length without comparing it', async () => {
-    const header = `t=${paid.timestamp},v1=abc`;
-    await expect(new WebhookVerifier(vectors.secret, 300, at(paid.timestamp)).verify(paid.body, header)).rejects.toThrow('does not match');
+  it.each(vectors.headers.accepted)('reads the header %j', async (header) => {
+    expect((await new WebhookVerifier(vectors.secret, 300, at(paid.timestamp)).verify(paid.body, header)).type).toBe('invoice.paid');
+  });
+
+  it.each(vectors.headers.refused)('refuses the header %j', async (header) => {
+    await expect(new WebhookVerifier(vectors.secret, 300, at(paid.timestamp)).verify(paid.body, header)).rejects.toThrow('malformed');
+  });
+
+  it.each(Object.entries(vectors.bodies.refusedBase64))('refuses a signed body with %s', async (_what, base64) => {
+    const body = Buffer.from(base64, 'base64');
+    const signature = createHmac('sha256', vectors.secret).update('1000.').update(body).digest('hex');
+    await expect(new WebhookVerifier(vectors.secret, 300, at(1000)).verify(body, `t=1000,v1=${signature}`)).rejects.toThrow(SignatureError);
   });
 
   it.each([

@@ -71,6 +71,27 @@ describe('refunds read and change', () => {
     expect(list.refundable).toEqual([{ network: 'base', token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', tokenDecimals: 6, confirmed: '19990000', remaining: '0' }]);
   });
 
+  it('reads who paid, the replaced buyer link and the transaction sent from the dashboard', async () => {
+    const answer = example('GET', '/v1/refunds/{refundId}', 200);
+    const at = '2026-12-12T11:00:00.000Z';
+    const { client } = testClient([
+      json(200, { ...answer, linkReplacement: { at, apiKeyName: 'My Shop' }, sent: { txHash: '0xab', at, explorerUrl: 'https://basescan.org/tx/0xab' } }),
+      json(200, answer),
+    ]);
+    const refund = await client.refunds.get(REFUND_ID);
+    expect(refund.paidFrom).toEqual(answer['paidFrom']);
+    expect(refund.linkReplacement).toEqual({ at: new Date(at), apiKeyName: 'My Shop' });
+    expect(refund.sent).toEqual({ txHash: '0xab', at: new Date(at), explorerUrl: 'https://basescan.org/tx/0xab' });
+    expect(await client.refunds.get(REFUND_ID)).toMatchObject({ linkReplacement: null, sent: null });
+  });
+
+  it('reads a refund event recorded before the API sent those fields, without them', async () => {
+    const older = Object.fromEntries(Object.entries(example('GET', '/v1/refunds/{refundId}', 200)).filter(([key]) => !['paidFrom', 'linkReplacement', 'sent'].includes(key)));
+    const refund = await testClient([json(200, older)]).client.refunds.get(REFUND_ID);
+    expect(refund.id).toBe(REFUND_ID);
+    for (const key of ['paidFrom', 'linkReplacement', 'sent']) expect(refund).not.toHaveProperty(key);
+  });
+
   it('gets a completed refund with its transfer and dates', async () => {
     const { client, http } = testClient([json(200, example('GET', '/v1/refunds/{refundId}', 200))]);
     const refund = await client.refunds.get(REFUND_ID);

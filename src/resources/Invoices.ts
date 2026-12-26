@@ -5,9 +5,9 @@ import { parseInvoiceSummary, type InvoiceSummary, type InvoiceSummaryInput } fr
 import { parseCheckoutTrail, type CheckoutTrail } from '../model/CheckoutTrail.js';
 import { priceBody } from './PriceBody.js';
 import { summaryRangeQuery } from './SummaryRange.js';
+import { isUtcDay } from '../time/isUtcDay.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 
 /** Which invoices to list. Every filter is optional and they combine. Days are whole UTC days, both ends included. */
@@ -81,7 +81,7 @@ export class Invoices {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('limit must be a whole number from 1 to 100');
     for (const name of ['createdFrom', 'createdTo'] as const) {
       const day = options[name];
-      if (day !== undefined && !DAY.test(day)) throw new RangeError(`${name} must be a date as YYYY-MM-DD`);
+      if (day !== undefined && !isUtcDay(day)) throw new RangeError(`${name} must be a date as YYYY-MM-DD`);
     }
     if (options.search !== undefined && (options.search === '' || options.search.length > 200)) throw new RangeError('search must be 1 to 200 characters');
     const query: Record<string, string | number> = { limit };

@@ -28,7 +28,7 @@ export { SubscriptionStatus } from './model/SubscriptionStatus.js';
 export { isSubscriptionEvent, SubscriptionEventType } from './model/SubscriptionEventType.js';
 export { Refunds } from './resources/Refunds.js';
 export { Exports, type ExportPeriod, type InvoiceExportFilter } from './resources/Exports.js';
-export type { CreatedRefund, CreateRefundInput, InvoiceRefunds, Refund, RefundableAmount, RefundAddressRefusal, RefundToken, RefundTransfer } from './model/Refund.js';
+export type { CreatedRefund, CreateRefundInput, InvoiceRefunds, Refund, RefundableAmount, RefundAddressRefusal, RefundLinkReplacement, RefundSending, RefundToken, RefundTransfer } from './model/Refund.js';
 export type { RefundedAmount } from './model/RefundedAmount.js';
 export { RefundStatus } from './model/RefundStatus.js';
 export { isRefundEvent, RefundEventType } from './model/RefundEventType.js';
