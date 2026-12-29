@@ -372,6 +372,21 @@ if (webhookHealth?.status === WEBHOOK_HEALTH_STATUS.PAUSED) {
 }
 ```
 
+Check that events reach your server, for example after a connect or a move to another hosting. A firewall, a security plugin or country blocking can refuse them before your code runs, and only a test shows it. Send a test event, wait a few seconds and read what your endpoint answered (10 test events an hour per store):
+
+```ts
+import { WEBHOOK_DELIVERY_STATUS } from 'stablevoy';
+
+const store = await stablevoy.stores.current();
+const eventId = await stablevoy.stores.sendTestWebhook(store.id);
+
+// A few seconds later:
+const event = await stablevoy.stores.webhookEvent(store.id, eventId);
+if (event.deliveryStatus !== WEBHOOK_DELIVERY_STATUS.DELIVERED && event.attempts > 0) {
+  console.log(event.lastError); // for example "Endpoint answered HTTP 403"
+}
+```
+
 ## Check a pasted key
 
 API keys are `svk_live_...` or `svk_test_...` and webhook signing secrets `svwhsec_...`; both end in a checksum. Keys made before this format (`sk_live_`, `sk_test_`, `whsec_`) keep working.

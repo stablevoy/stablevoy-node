@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0
+
+- `stores.sendTestWebhook(storeId)` sends a test event to your webhook URL and returns its id, and `stores.webhookEvent(storeId, eventId)` returns the event with every delivery attempt: the HTTP status your endpoint answered, the error and the time it took (`WebhookEventRecord`, `WebhookDeliveryAttempt`). With the API key of the store, so a shop can check by itself that events reach it.
+- `ApiError.WEBHOOK_NOT_CONFIGURED`: the store has no webhook URL to test.
+- An id that is not text is refused by every method with a `RangeError`, before a request. Only the refund methods checked the type.
+- The bundled OpenAPI snapshot is refreshed.
+- Dev dependencies unchanged. Not taken: typescript 7 (major), typescript-eslint 8.79.0 (released less than 3 days ago). The package itself still has no runtime dependencies.
+
 ## 2.3.0
 
 Security fixes and new refund fields. Updating is recommended for every shop.

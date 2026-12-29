@@ -1,9 +1,9 @@
 import type { Transport } from '../http/Transport.js';
 import { Fields } from '../model/Fields.js';
+import { checkUuid } from './checkUuid.js';
 import { currencyCode } from './CurrencyCode.js';
 import { parseCreatedRefund, parseInvoiceRefunds, parseRefund, type CreatedRefund, type CreateRefundInput, type InvoiceRefunds, type Refund } from '../model/Refund.js';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 const DECIMAL = /^(0|[1-9]\d*)(\.\d+)?$/;
 const REASON_MAX = 200;
@@ -22,7 +22,7 @@ export class Refunds {
    * key returns the first refund, without refundUrl, and only then does this library retry on its own.
    */
   async create(invoiceId: string, input: CreateRefundInput = {}, options: { readonly idempotencyKey?: string } = {}): Promise<CreatedRefund> {
-    Refunds.checkId(invoiceId, 'An invoice id is a UUID');
+    checkUuid(invoiceId, 'An invoice id is a UUID');
     if (options.idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(options.idempotencyKey)) {
       throw new RangeError('The idempotency key must be 1 to 255 printable ASCII characters without spaces, such as your order id and a counter');
     }
@@ -48,28 +48,24 @@ export class Refunds {
 
   /** Every refund of the invoice, oldest first, and what can still be refunded per network and token. */
   async list(invoiceId: string): Promise<InvoiceRefunds> {
-    Refunds.checkId(invoiceId, 'An invoice id is a UUID');
+    checkUuid(invoiceId, 'An invoice id is a UUID');
     return parseInvoiceRefunds(Fields.of(await this.transport.get(`/v1/invoices/${invoiceId}/refunds`), 'refunds'));
   }
 
   async get(refundId: string): Promise<Refund> {
-    Refunds.checkId(refundId);
+    checkUuid(refundId, 'A refund id is a UUID');
     return parseRefund(Fields.of(await this.transport.get(`/v1/refunds/${refundId}`), 'refund'));
   }
 
   /** Cancels a refund that was not sent yet (awaiting_address or awaiting_transfer). */
   async cancel(refundId: string): Promise<Refund> {
-    Refunds.checkId(refundId);
+    checkUuid(refundId, 'A refund id is a UUID');
     return parseRefund(Fields.of(await this.transport.post(`/v1/refunds/${refundId}/cancel`, {}), 'refund'));
   }
 
   /** A new buyer link for a refund that waits for the address; the previous link stops working. */
   async newLink(refundId: string): Promise<string> {
-    Refunds.checkId(refundId);
+    checkUuid(refundId, 'A refund id is a UUID');
     return Fields.of(await this.transport.post(`/v1/refunds/${refundId}/link`, {}), 'refund link').string('refundUrl');
-  }
-
-  private static checkId(id: string, what = 'A refund id is a UUID'): void {
-    if (typeof id !== 'string' || !UUID.test(id)) throw new RangeError(what);
   }
 }

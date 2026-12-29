@@ -49,6 +49,8 @@ export { invoiceRangeContains } from './model/InvoiceRange.js';
 export type { UnderpaymentTolerance } from './model/UnderpaymentTolerance.js';
 export type { WebhookHealth } from './model/WebhookHealth.js';
 export { WEBHOOK_HEALTH_STATUS } from './model/WebhookHealth.js';
+export type { WebhookDeliveryAttempt } from './model/WebhookDeliveryAttempt.js';
+export { WEBHOOK_DELIVERY_STATUS, type WebhookEventRecord } from './model/WebhookEventRecord.js';
 export { PayoutAnchor } from './checkout/PayoutAnchor.js';
 export { CheckoutLink } from './checkout/CheckoutLink.js';
 export type { AnchoredLink } from './checkout/AnchoredLink.js';

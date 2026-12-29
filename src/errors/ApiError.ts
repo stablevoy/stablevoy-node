@@ -39,6 +39,8 @@ export class ApiError extends StablevoyError {
   static readonly CURRENCY_NOT_SUPPORTED = 'currency_not_supported';
   /** A list or summary filter the API refuses, such as a summary range longer than 92 days or one that ends before it starts. */
   static readonly INVALID_INVOICE_FILTER = 'invalid_invoice_filter';
+  /** stores.sendTestWebhook() for a store without a webhook URL. */
+  static readonly WEBHOOK_NOT_CONFIGURED = 'webhook_not_configured';
 
   readonly status: number;
   readonly code: string;

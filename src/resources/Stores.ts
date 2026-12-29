@@ -3,6 +3,8 @@ import { Fields } from '../model/Fields.js';
 import { parseStore, type Store } from '../model/Platform.js';
 import { parseCheckoutFunnel, type CheckoutFunnel } from '../model/CheckoutFunnel.js';
 import type { InvoiceSummaryInput } from '../model/InvoiceSummary.js';
+import { parseWebhookEventRecord, type WebhookEventRecord } from '../model/WebhookEventRecord.js';
+import { checkUuid } from './checkUuid.js';
 import { summaryRangeQuery } from './SummaryRange.js';
 
 export class Stores {
@@ -21,6 +23,23 @@ export class Stores {
    */
   async checkoutFunnel(input: InvoiceSummaryInput): Promise<CheckoutFunnel> {
     return parseCheckoutFunnel(Fields.of(await this.transport.get('/v1/store/checkout-funnel', summaryRangeQuery(input)), 'checkoutFunnel'));
+  }
+
+  /**
+   * Sends a webhook.test event to the webhook URL of the store (the key's own store) through the real delivery path, and
+   * returns the event id. webhookEvent() tells whether it arrived. A store without a webhook URL is refused with
+   * ApiError.WEBHOOK_NOT_CONFIGURED, more than 10 test events an hour with RateLimitedError. Not retried on its own.
+   */
+  async sendTestWebhook(storeId: string): Promise<string> {
+    checkUuid(storeId, 'A store id is a UUID');
+    return Fields.of(await this.transport.post(`/v1/stores/${storeId}/webhook/test`, {}), 'test webhook').string('eventId');
+  }
+
+  /** One webhook event of the store (the key's own store) with every delivery attempt: what your endpoint answered and how long it took. */
+  async webhookEvent(storeId: string, eventId: string): Promise<WebhookEventRecord> {
+    checkUuid(storeId, 'A store id is a UUID');
+    checkUuid(eventId, 'An event id is a UUID');
+    return parseWebhookEventRecord(Fields.of(await this.transport.get(`/v1/stores/${storeId}/webhook-events/${eventId}`), 'webhook event'));
   }
 
   /**

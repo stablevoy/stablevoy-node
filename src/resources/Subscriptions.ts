@@ -11,10 +11,10 @@ import {
   type SubscriptionPage,
 } from '../model/Subscription.js';
 import { SubscriptionInterval } from '../model/SubscriptionInterval.js';
+import { checkUuid } from './checkUuid.js';
 import { priceBody } from './PriceBody.js';
 import { isUtcDay } from '../time/isUtcDay.js';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 const INTERVALS: readonly string[] = Object.values(SubscriptionInterval);
 
@@ -75,7 +75,7 @@ export class Subscriptions {
 
   /** One subscription with its last 24 periods and their invoices, newest first. */
   async get(subscriptionId: string): Promise<SubscriptionDetail> {
-    Subscriptions.checkId(subscriptionId);
+    checkUuid(subscriptionId, 'A subscription id is a UUID');
     return parseSubscriptionDetail(Fields.of(await this.transport.get(`/v1/subscriptions/${subscriptionId}`), 'subscription'));
   }
 
@@ -87,7 +87,7 @@ export class Subscriptions {
     if (options.externalReference !== undefined && (options.externalReference === '' || options.externalReference.length > 200)) {
       throw new RangeError('externalReference must be 1 to 200 characters');
     }
-    if (options.cursor !== undefined) Subscriptions.checkId(options.cursor, 'A cursor is the nextCursor of the previous page');
+    if (options.cursor !== undefined) checkUuid(options.cursor, 'A cursor is the nextCursor of the previous page');
     const query: Record<string, string | number> = { limit };
     if (options.cursor !== undefined) query['cursor'] = options.cursor;
     if (options.status !== undefined) query['status'] = options.status;
@@ -113,15 +113,10 @@ export class Subscriptions {
    * the choice is yours on every call. A cancelled or ended subscription is refused with subscription_not_cancellable.
    */
   async cancel(subscriptionId: string, options: { readonly atPeriodEnd: boolean }): Promise<SubscriptionDetail> {
-    Subscriptions.checkId(subscriptionId);
+    checkUuid(subscriptionId, 'A subscription id is a UUID');
     // Checked at run time too: a JavaScript caller can leave it out, and a missing choice must not become one.
     const atPeriodEnd: unknown = (options as Partial<Record<'atPeriodEnd', unknown>> | undefined)?.atPeriodEnd;
     if (typeof atPeriodEnd !== 'boolean') throw new RangeError('atPeriodEnd must be true (cancel when the current period ends) or false (cancel now)');
     return parseSubscriptionDetail(Fields.of(await this.transport.post(`/v1/subscriptions/${subscriptionId}/cancel`, { atPeriodEnd }), 'subscription'));
-  }
-
-  // Ids are UUIDs; anything else (such as "..") could make the request reach another path with your key.
-  private static checkId(id: string, what = 'A subscription id is a UUID'): void {
-    if (!UUID.test(id)) throw new RangeError(`${what}, like 7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d`);
   }
 }

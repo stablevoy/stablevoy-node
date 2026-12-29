@@ -3,11 +3,11 @@ import { Fields } from '../model/Fields.js';
 import { parseCreatedInvoice, parseInvoice, parseInvoicePage, type CreatedInvoice, type CreateInvoiceInput, type Invoice, type InvoicePage } from '../model/Invoice.js';
 import { parseInvoiceSummary, type InvoiceSummary, type InvoiceSummaryInput } from '../model/InvoiceSummary.js';
 import { parseCheckoutTrail, type CheckoutTrail } from '../model/CheckoutTrail.js';
+import { checkUuid } from './checkUuid.js';
 import { priceBody } from './PriceBody.js';
 import { summaryRangeQuery } from './SummaryRange.js';
 import { isUtcDay } from '../time/isUtcDay.js';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,255}$/;
 
 /** Which invoices to list. Every filter is optional and they combine. Days are whole UTC days, both ends included. */
@@ -55,7 +55,7 @@ export class Invoices {
   }
 
   async get(invoiceId: string): Promise<Invoice> {
-    Invoices.checkId(invoiceId);
+    checkUuid(invoiceId, 'An invoice id is a UUID');
     return parseInvoice(Fields.of(await this.transport.get(`/v1/invoices/${invoiceId}`), 'invoice'));
   }
 
@@ -66,13 +66,8 @@ export class Invoices {
    * cancel makes the invoice paid_late. Not retried on its own; calling it again is safe.
    */
   async cancel(invoiceId: string): Promise<Invoice> {
-    Invoices.checkId(invoiceId);
+    checkUuid(invoiceId, 'An invoice id is a UUID');
     return parseInvoice(Fields.of(await this.transport.post(`/v1/invoices/${invoiceId}/cancel`, {}), 'invoice'));
-  }
-
-  // Ids are UUIDs; anything else (such as "..") could make the request reach another path with your key.
-  private static checkId(invoiceId: string): void {
-    if (!UUID.test(invoiceId)) throw new RangeError('An invoice id is a UUID, like 7c3360b5-e8cc-4775-8a13-7324d4f1296e');
   }
 
   /** One page of invoices, newest first. */
@@ -109,7 +104,7 @@ export class Invoices {
    * device or by hand may skip page steps.
    */
   async checkoutTrail(invoiceId: string): Promise<CheckoutTrail> {
-    Invoices.checkId(invoiceId);
+    checkUuid(invoiceId, 'An invoice id is a UUID');
     return parseCheckoutTrail(Fields.of(await this.transport.get(`/v1/invoices/${invoiceId}/checkout-trail`), 'checkoutTrail'));
   }
 
