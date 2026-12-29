@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1
+
+- The webhook examples in the README answer 401 to a request that fails the signature check, the code the WooCommerce and Easy Digital Downloads plugins use. A 400 works too, so an endpoint that answers 400 needs no change.
+- The Next.js example answers a bad signature itself. Without that the error reached Next.js, which answered 500.
+- The code of the package is unchanged. Dev dependencies unchanged; not taken: typescript 7 (major), typescript-eslint 8.79.0 (released less than 3 days ago).
+
 ## 2.4.0
 
 - `stores.sendTestWebhook(storeId)` sends a test event to your webhook URL and returns its id, and `stores.webhookEvent(storeId, eventId)` returns the event with every delivery attempt: the HTTP status your endpoint answered, the error and the time it took (`WebhookEventRecord`, `WebhookDeliveryAttempt`). With the API key of the store, so a shop can check by itself that events reach it.

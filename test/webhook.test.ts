@@ -105,7 +105,7 @@ describe('WebhookVerifier', () => {
     await expect(new WebhookVerifier(vectors.secret, 300, at(1000)).verify(body, header)).rejects.toThrow(reason);
   });
 
-  // A SignatureError, like every other refusal, so "catch SignatureError, answer 400" covers it.
+  // A SignatureError, like every other refusal, so "catch SignatureError, answer 401" covers it.
   it('refuses bytes that are not UTF-8 as a bad signature', async () => {
     await expect(new WebhookVerifier(vectors.secret, 300, at(paid.timestamp)).verify(new Uint8Array([0xff, 0xfe]), paid.header)).rejects.toThrow(SignatureError);
   });

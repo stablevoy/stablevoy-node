@@ -339,25 +339,32 @@ app.post('/stablevoy/webhook', express.raw({ type: 'application/json' }), async 
     }
     res.sendStatus(200);
   } catch (error) {
-    if (error instanceof SignatureError) return res.sendStatus(400);
+    if (error instanceof SignatureError) return res.sendStatus(401);
     throw error;
   }
 });
 ```
+
+Answer 401 when the check fails. A 400 works too, Stablevoy retries both the same way, but with a 401 the delivery log shows at once that the signature was refused.
 
 Give the goods once per invoice, not once per event. One invoice can send several events with a paid status, each with its own `event.id`: a buyer who sends more after `invoice.paid` causes `invoice.overpaid`, and `invoice.payment_flagged` reports a transfer to an invoice that keeps its paid status. They can also arrive out of order. `event.id` only recognises a repeated delivery. Save the `id` and `amountUsdCents` of the invoice with the order when you create it and compare both here; never find the order by `externalReference` alone, which is free text and not unique. `isPaidStatus` is also true for `paid_late`, when the money came after the invoice had ended: decide yourself whether to deliver or refund.
 
 Next.js route handler:
 
 ```ts
-import { WebhookVerifier } from 'stablevoy';
+import { SignatureError, WebhookVerifier } from 'stablevoy';
 
 const verifier = WebhookVerifier.create(process.env.STABLEVOY_WEBHOOK_SECRET ?? '');
 
 export async function POST(request: Request) {
-  const event = await verifier.verify(await request.text(), request.headers.get('X-Stablevoy-Signature'));
-  // ...
-  return new Response(null, { status: 200 });
+  try {
+    const event = await verifier.verify(await request.text(), request.headers.get('X-Stablevoy-Signature'));
+    // ...
+    return new Response(null, { status: 200 });
+  } catch (error) {
+    if (error instanceof SignatureError) return new Response(null, { status: 401 });
+    throw error;
+  }
 }
 ```
 
