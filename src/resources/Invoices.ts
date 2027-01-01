@@ -39,7 +39,7 @@ export class Invoices {
    * first invoice (replayed: true) instead of a second one, and only then does this library retry on its own.
    */
   async create(input: CreateInvoiceInput, options: { readonly idempotencyKey?: string } = {}): Promise<CreatedInvoice> {
-    const body: Record<string, string | number> = priceBody(input);
+    const body = priceBody(input);
     // What the API accepts; anything else would be refused there, or make fetch throw on the header.
     if (options.idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(options.idempotencyKey)) {
       throw new RangeError('The idempotency key must be 1 to 255 printable ASCII characters without spaces, such as your order id');

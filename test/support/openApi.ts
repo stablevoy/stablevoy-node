@@ -14,7 +14,7 @@ export function knownValues(method: string, path: string, status: number, list: 
 }
 
 function read(method: string, path: string, status: number, keys: readonly string[]): unknown {
-  let node: unknown = document;
+  let node = document;
   for (const key of ['paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', ...keys]) {
     if (typeof node !== 'object' || node === null || !(key in node)) throw new Error(`Nothing for ${method} ${path} ${status} (missing ${key})`);
     node = (node as Record<string, unknown>)[key];

@@ -51,7 +51,7 @@ export class Subscriptions {
     if (options.idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(options.idempotencyKey)) {
       throw new RangeError('The idempotency key must be 1 to 255 printable ASCII characters without spaces, such as your customer and plan id');
     }
-    const body: Record<string, string | number> = priceBody(input);
+    const body = priceBody(input);
     if (!INTERVALS.includes(input.interval)) throw new RangeError(`interval must be one of ${INTERVALS.join(', ')}`);
     body['interval'] = input.interval;
     if (input.endsAfter !== undefined && input.endsAt !== undefined) throw new RangeError('Give endsAfter or endsAt, not both');
